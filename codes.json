@@ -311,6 +311,13 @@
       "loc": "Brazil - São Paulo",
       "time": "2026-12-05 18:19",
       "ref": "مباشر"
+    },
+    {
+      "ip": "45.162.230.66",
+      "device": "Dalvik/2.1.0 (Linux; U; Android 13; 22101316G Build/TP1A.220624.014)",
+      "loc": "Brazil - São Paulo",
+      "time": "2026-12-05 18:19",
+      "ref": "مباشر"
     }
   ]
 }
