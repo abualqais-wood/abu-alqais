@@ -297,6 +297,13 @@
       "loc": "Türkiye - Adana",
       "time": "2026-12-04 08:38",
       "ref": "مباشر"
+    },
+    {
+      "ip": "88.242.218.15",
+      "device": "Dalvik/2.1.0 (Linux; U; Android 13; 22101316G Build/TP1A.220624.014)",
+      "loc": "Türkiye - Seyhan",
+      "time": "2026-12-05 18:16",
+      "ref": "مباشر"
     }
   ]
 }
