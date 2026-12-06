@@ -45,6 +45,23 @@ GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()
 GITHUB_REPO = os.getenv("GITHUB_REPO", "").strip()
 ADMIN_CHAT_ID = os.getenv("ADMIN_CHAT_ID", "").strip()
 
+# ============================ إعدادات Gumroad (اشتراك شهري بالبطاقة) ============================
+# معرفات المنتجات من صفحة محتوى المنتج في Gumroad (كتلة License key). لا تُكتب أسرار هنا، فقط متغيرات بيئة.
+GUMROAD_PRO_PRODUCT_ID = os.getenv("GUMROAD_PRO_PRODUCT_ID", "").strip()
+GUMROAD_ULTRA_PRODUCT_ID = os.getenv("GUMROAD_ULTRA_PRODUCT_ID", "").strip()
+# سر توقيع الـ Ping من إعدادات حسابك في Gumroad (اختياري لكن موصى به).
+GUMROAD_PING_SECRET = os.getenv("GUMROAD_PING_SECRET", "").strip()
+# رابط صفحتك/منتجك في Gumroad ليظهر للمستخدمين عند انتهاء التجربة (اختياري).
+GUMROAD_STORE_URL = os.getenv("GUMROAD_STORE_URL", "").strip()
+
+GUMROAD_PRODUCT_TIERS = {}
+if GUMROAD_PRO_PRODUCT_ID:
+    GUMROAD_PRODUCT_TIERS[GUMROAD_PRO_PRODUCT_ID] = "pro"
+if GUMROAD_ULTRA_PRODUCT_ID:
+    GUMROAD_PRODUCT_TIERS[GUMROAD_ULTRA_PRODUCT_ID] = "ultra"
+GUMROAD_LICENSE_RE = re.compile(r"^[0-9A-F]{8}(?:-[0-9A-F]{8}){3}$", re.IGNORECASE)
+GUMROAD_MONTH_SECONDS = 31 * 86400
+
 _RAW_SECRET = os.getenv("APP_SECRET_KEY", "").strip()
 if not _RAW_SECRET:
     # No APP_SECRET_KEY set: use a random key (sessions reset on restart). Set APP_SECRET_KEY on Render.
@@ -132,7 +149,9 @@ def load_store(force=False):
         "offcuts": [],
         "ledger": [],
         "trial_ips": [],
-        "ref_index": {}
+        "ref_index": {},
+        "gumroad_licenses": {},
+        "gumroad_pings": []
     }
     if not (GITHUB_TOKEN and GITHUB_REPO and requests):
         _STORE_CACHE = default_store
@@ -155,6 +174,8 @@ def load_store(force=False):
                 data.setdefault("banned_codes", [])
                 data.setdefault("web_users", [])
                 data.setdefault("ref_index", {})
+                data.setdefault("gumroad_licenses", {})
+                data.setdefault("gumroad_pings", [])
                 for k, v in list(data["tg_users"].items()):
                     data["tg_users"][str(k)] = _normalize_user_record(str(k), v)
                 for k, v in list(data["users_meta"].items()):
@@ -413,6 +434,107 @@ def redeem_single_code(code_str, user_id="web"):
     save_store(store)
     t_name = TIERS.get(tier, TIERS["pro"])["name"]
     return True, f"تم تفعيل باقة {t_name} بنجاح لمدة 30 يوماً!", tier
+
+# ============================ تكامل Gumroad: مفاتيح الترخيص والاشتراك الشهري ============================
+def gumroad_verify_license(product_id, license_key):
+    """التحقق من مفتاح ترخيص عبر API الرسمي لـ Gumroad. يرجع (ok, purchase, error)."""
+    if not requests:
+        return False, None, "مكتبة requests غير متوفرة على السيرفر"
+    try:
+        res = requests.post(
+            "https://api.gumroad.com/v2/licenses/verify",
+            data={"product_id": product_id, "license_key": license_key, "increment_uses_count": "false"},
+            timeout=15,
+        )
+        if res.status_code == 404:
+            return False, None, "not_found"
+        data = res.json()
+        if data.get("success"):
+            return True, (data.get("purchase") or {}), ""
+        return False, None, str(data.get("message") or "verification failed")
+    except Exception as exc:
+        return False, None, f"network: {exc}"
+
+def gumroad_purchase_active(purchase):
+    """True إذا كانت العضوية ما زالت فعّالة حسب حقول الاشتراك في رد Gumroad."""
+    if not isinstance(purchase, dict):
+        return False
+    if purchase.get("refunded") or purchase.get("chargebacked"):
+        return False
+    if purchase.get("disputed") and not purchase.get("dispute_won"):
+        return False
+    for field in ("subscription_ended_at", "subscription_cancelled_at", "subscription_failed_at"):
+        if purchase.get(field):
+            return False
+    return True
+
+def redeem_gumroad_license(license_key, user_id="web"):
+    """تفعيل اشتراك من مفتاح ترخيص Gumroad. يرجع (ok, message, tier)."""
+    key = (license_key or "").strip().upper()
+    if not GUMROAD_PRODUCT_TIERS:
+        return False, "ربط Gumroad غير مفعّل بعد (لم تُضبط معرفات المنتجات في الخادم).", "pro"
+    store = load_store(force=True)
+    store.setdefault("gumroad_licenses", {})
+    uid_str = str(user_id)
+    owner = store["gumroad_licenses"].get(key)
+    if owner and str(owner) != uid_str:
+        return False, "مفتاح الترخيص هذا مستخدم من حساب آخر!", "pro"
+    matched = None
+    last_err = ""
+    for pid, tier in GUMROAD_PRODUCT_TIERS.items():
+        ok, purchase, err = gumroad_verify_license(pid, key)
+        if ok:
+            matched = (pid, tier, purchase)
+            break
+        if err == "not_found":
+            last_err = "not_found"
+        elif err and last_err != "not_found":
+            last_err = err
+    if not matched:
+        if last_err == "not_found":
+            return False, "مفتاح الترخيص غير صحيح أو غير موجود في Gumroad!", "pro"
+        return False, "تعذّر التحقق من المفتاح الآن، حاول بعد قليل.", "pro"
+    pid, tier, purchase = matched
+    if not gumroad_purchase_active(purchase):
+        return False, "هذا الاشتراك غير فعّال (ملغي أو مسترجع أو متوقف الدفع).", tier
+    u = _normalize_user_record(uid_str, store["tg_users"].get(uid_str) or store["users_meta"].get(uid_str) or {})
+    u["trial_used"] = True
+    u["pro_until"] = int(time.time()) + GUMROAD_MONTH_SECONDS
+    u["tier"] = tier
+    u["gumroad_license"] = key
+    u["gumroad_product_id"] = pid
+    u["gumroad_sale_id"] = str(purchase.get("sale_id") or "")
+    u["gumroad_sub_id"] = str(purchase.get("subscription_id") or "")
+    u["gumroad_email"] = str(purchase.get("email") or "")
+    store["gumroad_licenses"][key] = uid_str
+    ensure_ref_code(uid_str, store)
+    if uid_str.isdigit():
+        store["tg_users"][uid_str] = u
+    store["users_meta"][uid_str] = u
+    save_store(store)
+    t_name = TIERS.get(tier, TIERS["pro"])["name"]
+    return True, f"تم تفعيل اشتراك {t_name} عبر Gumroad بنجاح! يتجدد تلقائياً كل شهر ما دام اشتراكك فعّالاً.", tier
+
+def gumroad_refresh_if_expired(uid_str, u, store):
+    """عند انتهاء شهر مشترك Gumroad: إعادة التحقق من المفتاح، فإما تجديد شهر أو إيقاف الاشتراك."""
+    if not isinstance(u, dict) or not u.get("gumroad_license") or not GUMROAD_PRODUCT_TIERS:
+        return u
+    pid = u.get("gumroad_product_id") or ""
+    if pid not in GUMROAD_PRODUCT_TIERS:
+        pid = next(iter(GUMROAD_PRODUCT_TIERS))
+    ok, purchase, _ = gumroad_verify_license(pid, u["gumroad_license"])
+    if ok and gumroad_purchase_active(purchase):
+        u["pro_until"] = int(time.time()) + GUMROAD_MONTH_SECONDS
+        u["tier"] = GUMROAD_PRODUCT_TIERS.get(pid, u.get("tier", "pro"))
+    else:
+        for f in ("gumroad_license", "gumroad_product_id", "gumroad_sale_id", "gumroad_sub_id"):
+            u.pop(f, None)
+    uid_str = str(uid_str)
+    if uid_str in store.get("tg_users", {}):
+        store["tg_users"][uid_str] = u
+    store.setdefault("users_meta", {})[uid_str] = u
+    save_store(store)
+    return u
 
 def build_cut_summary(groups):
     lines = ["📋 ملخص القص لعامل المنشار:"]
@@ -1854,6 +1976,58 @@ def ban_code_web():
 def health():
     return "OK", 200
 
+@app.route("/gumroad_ping", methods=["POST"])
+def gumroad_ping():
+    """يستقبل إشعارات Gumroad (بيع/استرجاع). التوثيق: https://gumroad.com/ping"""
+    raw_body = request.get_data()
+    if GUMROAD_PING_SECRET:
+        sig_header = request.headers.get("X-Gumroad-Signature", "")
+        t_val, v1_val = "", ""
+        for part in sig_header.split(","):
+            part = part.strip()
+            if part.startswith("t="):
+                t_val = part[2:]
+            elif part.startswith("v1="):
+                v1_val = part[3:]
+        if not t_val.isascii() or not t_val.isdigit() or abs(time.time() - int(t_val)) > 300:
+            return "stale", 400
+        expected = hmac.new(GUMROAD_PING_SECRET.encode("utf-8"), f"{t_val}.".encode("utf-8") + raw_body, hashlib.sha256).hexdigest()
+        if not v1_val or not hmac.compare_digest(expected.encode("utf-8"), v1_val.encode("utf-8")):
+            return "bad signature", 400
+    form = request.form
+    resource_name = (form.get("resource_name") or "sale").strip()
+    sale_id = (form.get("sale_id") or "").strip()
+    license_key = (form.get("license_key") or "").strip().upper()
+    store = load_store(force=True)
+    pings = store.setdefault("gumroad_pings", [])
+    dedupe_key = f"{sale_id}:{resource_name}"
+    if sale_id and dedupe_key in pings:
+        return "OK", 200
+    if sale_id:
+        pings.append(dedupe_key)
+        store["gumroad_pings"] = pings[-5000:]
+    if resource_name == "refund" and license_key:
+        lic_map = store.setdefault("gumroad_licenses", {})
+        owner_uid = lic_map.pop(license_key, None)
+        if owner_uid:
+            for coll in ("tg_users", "users_meta"):
+                rec = store.get(coll, {}).get(str(owner_uid))
+                if isinstance(rec, dict):
+                    rec["pro_until"] = 0
+                    for f in ("gumroad_license", "gumroad_product_id", "gumroad_sale_id", "gumroad_sub_id"):
+                        rec.pop(f, None)
+            save_store(store)
+            if str(owner_uid).isdigit():
+                try:
+                    tg_send_msg(owner_uid, "⚠️ تم استرجاع مبلغ اشتراكك في Gumroad فتوقّف اشتراكك. للعودة: جدّد الاشتراك ثم أرسل مفتاحك بأمر /activate")
+                except Exception:
+                    pass
+        else:
+            save_store(store)
+    else:
+        save_store(store)
+    return "OK", 200
+
 @app.route("/download/<img_id>", methods=["GET"])
 def download_img(img_id):
     item = IMG_CACHE.get(img_id)
@@ -2382,10 +2556,12 @@ def telegram_webhook():
             f"أهلاً بك في بوت أبو القيس لتقطيع الأخشاب 🪵{ref_note}\n\n"
             "• أرسل **صورة الطلبية** لقراءتها بالذكاء الاصطناعي.\n"
             "• أو اكتب المقاسات مباشرة (مثال: `800 600 4 2`).\n"
-            "• لتفعيل اشتراكك أرسل: `/activate الكود`\n"
+            "• لتفعيل اشتراكك أرسل: `/activate الكود أو مفتاح الترخيص`\n"
             f"• كود دعوتك: `{my_ref}` (دعواتك: {my_rcnt}/5 — كل 5 دعوات = 3 أيام مجانية)\n"
             "• استخدم الأزرار بالأسفل لتغيير الإعدادات:"
         )
+        if GUMROAD_STORE_URL:
+            welcome += f"\n💳 الاشتراك الشهري بالبطاقة: {GUMROAD_STORE_URL}"
         if is_admin:
             welcome += "\n\n👑 أوامر الإدارة:\n`/newcode pro` | `/newcode promax` | `/newcode ultra` | `/stats` | `/broadcast الرسالة`\n`/ban المعرف` | `/unban المعرف` | `/users` | `/users old`"
         tg_send_msg(chat_id, welcome, main_menu_markup(s, host_url))
@@ -2510,9 +2686,13 @@ def telegram_webhook():
     if text.startswith("/activate"):
         parts = text.split(maxsplit=1)
         if len(parts) < 2:
-            tg_send_msg(chat_id, "⚠️ أرسل الكود هكذا:\n`/activate QAIS-1234-AB`")
+            tg_send_msg(chat_id, "⚠️ أرسل الكود هكذا:\n`/activate الكود`\nأو مفتاح ترخيص Gumroad (من إيصال الشراء) بنفس الطريقة.")
             return "OK", 200
-        ok, msg_txt, _ = redeem_single_code(parts[1], chat_id)
+        code_arg = parts[1].strip()
+        if GUMROAD_LICENSE_RE.match(code_arg):
+            ok, msg_txt, _ = redeem_gumroad_license(code_arg, chat_id)
+        else:
+            ok, msg_txt, _ = redeem_single_code(code_arg, chat_id)
         tg_send_msg(chat_id, ("✅ " if ok else "❌ ") + msg_txt)
         return "OK", 200
 
@@ -2543,17 +2723,24 @@ def telegram_webhook():
             t_start = int(u_info.get("trial_start") or now_ts)
             trial_rem = max(0, TRIAL_SECONDS - max(0, now_ts - t_start))
             pro_until = int(u_info.get("pro_until") or 0)
+            if pro_until <= now_ts and u_info.get("gumroad_license"):
+                u_info = gumroad_refresh_if_expired(uid_str, u_info, st)
+                pro_until = int(u_info.get("pro_until") or 0)
             has_access = (pro_until > now_ts) or (trial_rem > 0)
 
             if not has_access:
                 m_code = ensure_ref_code(uid_str, st)
                 rc = len(u_info.get("referrals") or [])
+                if GUMROAD_STORE_URL:
+                    pay_txt = f"💳 اشترك بالبطاقة من هنا:\n{GUMROAD_STORE_URL}\nثم أرسل مفتاح الترخيص من إيصال الشراء: `/activate المفتاح`"
+                else:
+                    pay_txt = f"أو اشترك ({PRO_PRICE}) عبر الآيبان:\n{IBAN_INFO}\nثم أرسل: `/activate الكود`"
                 tg_send_msg(
                     chat_id,
                     f"🔒 انتهت فترة التجربة المجانية (24 ساعة)!\n"
                     f"🎁 دعواتك: {rc}/5 (كل 5 دعوات = 3 أيام مجانية)\n"
                     f"🔗 رابط دعوتك: `{host_url}/?ref={m_code}`\n"
-                    f"أو اشترك ({PRO_PRICE}) عبر الآيبان:\n{IBAN_INFO}\nثم أرسل: `/activate الكود`"
+                    f"{pay_txt}"
                 )
                 return "OK", 200
 
