@@ -46,28 +46,111 @@
   "tg_users": {
     "5573064206": {
       "trial_used": true,
-      "pro_until": 0
+      "pro_until": 0,
+      "name": "User 5573064206",
+      "id": "5573064206",
+      "ip": "-",
+      "loc": "غير معروف",
+      "device": "-",
+      "first_seen": 1796571762,
+      "trial_start": 1796571762,
+      "tier": "pro",
+      "ref_code": "",
+      "referred_by": "",
+      "referrals": [],
+      "messages": [],
+      "banned": false
     },
     "340417520": {
       "trial_used": true,
-      "pro_until": 0
+      "pro_until": 0,
+      "name": "User 340417520",
+      "id": "340417520",
+      "ip": "-",
+      "loc": "غير معروف",
+      "device": "-",
+      "first_seen": 1796571762,
+      "trial_start": 1796571762,
+      "tier": "pro",
+      "ref_code": "",
+      "referred_by": "",
+      "referrals": [],
+      "messages": [],
+      "banned": false
     },
     "-1001445246756": {
       "trial_used": false,
-      "pro_until": 0
+      "pro_until": 0,
+      "name": "User -1001445246756",
+      "id": "-1001445246756",
+      "ip": "-",
+      "loc": "غير معروف",
+      "device": "-",
+      "first_seen": 1796571762,
+      "trial_start": 1796571762,
+      "tier": "pro",
+      "ref_code": "",
+      "referred_by": "",
+      "referrals": [],
+      "messages": [],
+      "banned": false
     },
     "8845779817": {
       "trial_used": false,
-      "pro_until": 0
+      "pro_until": 0,
+      "name": "User 8845779817",
+      "id": "8845779817",
+      "ip": "-",
+      "loc": "غير معروف",
+      "device": "-",
+      "first_seen": 1796571762,
+      "trial_start": 1796571762,
+      "tier": "pro",
+      "ref_code": "",
+      "referred_by": "",
+      "referrals": [],
+      "messages": [],
+      "banned": false
     },
     "7779230611": {
       "trial_used": false,
-      "pro_until": 0
+      "pro_until": 0,
+      "name": "User 7779230611",
+      "id": "7779230611",
+      "ip": "-",
+      "loc": "غير معروف",
+      "device": "-",
+      "first_seen": 1796571762,
+      "trial_start": 1796571762,
+      "tier": "pro",
+      "ref_code": "",
+      "referred_by": "",
+      "referrals": [],
+      "messages": [],
+      "banned": false
     },
     "243552993": {
       "trial_used": true,
       "pro_until": 1798063285,
-      "tier": "pro"
+      "tier": "pro",
+      "name": "ᴀʙᴜ ᴀɪꜱʜᴀ 🍀 @TUUU0",
+      "id": "243552993",
+      "ip": "-",
+      "loc": "غير معروف",
+      "device": "-",
+      "first_seen": 1796571762,
+      "trial_start": 1796571762,
+      "ref_code": "REFMY6M6S",
+      "referred_by": "",
+      "referrals": [],
+      "messages": [
+        {
+          "time": "2026-12-06 15:42",
+          "channel": "tg",
+          "text": "/stats"
+        }
+      ],
+      "banned": false
     }
   },
   "banned": [],
@@ -333,5 +416,33 @@
       "time": "2026-12-06 15:15",
       "ref": "مباشر"
     }
-  ]
+  ],
+  "users_meta": {
+    "243552993": {
+      "trial_used": true,
+      "pro_until": 1798063285,
+      "tier": "pro",
+      "name": "ᴀʙᴜ ᴀɪꜱʜᴀ 🍀 @TUUU0",
+      "id": "243552993",
+      "ip": "-",
+      "loc": "غير معروف",
+      "device": "-",
+      "first_seen": 1796571762,
+      "trial_start": 1796571762,
+      "ref_code": "REFMY6M6S",
+      "referred_by": "",
+      "referrals": [],
+      "messages": [
+        {
+          "time": "2026-12-06 15:42",
+          "channel": "tg",
+          "text": "/stats"
+        }
+      ],
+      "banned": false
+    }
+  },
+  "ref_index": {
+    "REFMY6M6S": "243552993"
+  }
 }
