@@ -247,7 +247,7 @@
     "340417520": {
       "trial_used": true,
       "pro_until": 0,
-      "name": "User 340417520",
+      "name": "ابو الصادق",
       "id": "340417520",
       "ip": "-",
       "loc": "غير معروف",
@@ -255,10 +255,16 @@
       "first_seen": 1796571762,
       "trial_start": 1796571762,
       "tier": "pro",
-      "ref_code": "",
+      "ref_code": "REF8AF96P",
       "referred_by": "",
       "referrals": [],
-      "messages": [],
+      "messages": [
+        {
+          "time": "2026-12-06 21:17",
+          "channel": "tg",
+          "text": "حفظكم الله وبارك الله فيكم ياقدوات نهج أخلاق رسول الله لاتنسونا من الدعاء والمسامحه"
+        }
+      ],
       "banned": false
     },
     "-1001445246756": {
@@ -1575,6 +1581,29 @@
       "tier": "pro",
       "referred_by": "",
       "banned": false
+    },
+    "340417520": {
+      "trial_used": true,
+      "pro_until": 0,
+      "name": "ابو الصادق",
+      "id": "340417520",
+      "ip": "-",
+      "loc": "غير معروف",
+      "device": "-",
+      "first_seen": 1796571762,
+      "trial_start": 1796571762,
+      "tier": "pro",
+      "ref_code": "REF8AF96P",
+      "referred_by": "",
+      "referrals": [],
+      "messages": [
+        {
+          "time": "2026-12-06 21:17",
+          "channel": "tg",
+          "text": "حفظكم الله وبارك الله فيكم ياقدوات نهج أخلاق رسول الله لاتنسونا من الدعاء والمسامحه"
+        }
+      ],
+      "banned": false
     }
   },
   "ref_index": {
@@ -1587,7 +1616,8 @@
     "REFAAM8AD": "web_35.227.183.65",
     "REFXR9X76": "web_45.162.230.66",
     "REFEHKDO3": "web_4.236.33.151",
-    "REFIEMB6V": "web_104.165.28.101"
+    "REFIEMB6V": "web_104.165.28.101",
+    "REF8AF96P": "340417520"
   },
   "gumroad_licenses": {
     "EF199907-A51A4EBA-BBA28120-BBDB4F12": "5573064206"
