@@ -47,7 +47,7 @@
     "5573064206": {
       "trial_used": true,
       "pro_until": 0,
-      "name": "User 5573064206",
+      "name": "🌙",
       "id": "5573064206",
       "ip": "-",
       "loc": "غير معروف",
@@ -55,10 +55,16 @@
       "first_seen": 1796571762,
       "trial_start": 1796571762,
       "tier": "pro",
-      "ref_code": "",
+      "ref_code": "REFNC7D4Z",
       "referred_by": "",
       "referrals": [],
-      "messages": [],
+      "messages": [
+        {
+          "time": "2026-12-06 16:55",
+          "channel": "tg",
+          "text": "/start"
+        }
+      ],
       "banned": false
     },
     "340417520": {
@@ -735,11 +741,35 @@
       "tier": "pro",
       "referred_by": "",
       "banned": false
+    },
+    "5573064206": {
+      "trial_used": true,
+      "pro_until": 0,
+      "name": "🌙",
+      "id": "5573064206",
+      "ip": "-",
+      "loc": "غير معروف",
+      "device": "-",
+      "first_seen": 1796571762,
+      "trial_start": 1796571762,
+      "tier": "pro",
+      "ref_code": "REFNC7D4Z",
+      "referred_by": "",
+      "referrals": [],
+      "messages": [
+        {
+          "time": "2026-12-06 16:55",
+          "channel": "tg",
+          "text": "/start"
+        }
+      ],
+      "banned": false
     }
   },
   "ref_index": {
     "REFMY6M6S": "243552993",
     "REFG1GWI7": "web_127.0.0.1",
-    "REF4VGXXK": "web_35.230.106.76"
+    "REF4VGXXK": "web_35.230.106.76",
+    "REFNC7D4Z": "5573064206"
   }
 }
