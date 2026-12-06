@@ -474,6 +474,11 @@
           "time": "2026-12-06 19:27",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-06 19:57",
+          "channel": "tg",
+          "text": "/admin"
         }
       ],
       "banned": false
@@ -1058,6 +1063,11 @@
           "time": "2026-12-06 19:27",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-06 19:57",
+          "channel": "tg",
+          "text": "/admin"
         }
       ],
       "banned": false
