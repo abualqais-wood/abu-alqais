@@ -330,11 +330,6 @@
         {
           "time": "2026-12-06 15:42",
           "channel": "tg",
-          "text": "/users"
-        },
-        {
-          "time": "2026-12-06 15:42",
-          "channel": "tg",
           "text": "/stats"
         },
         {
@@ -574,6 +569,11 @@
         },
         {
           "time": "2026-12-06 20:46",
+          "channel": "tg",
+          "text": "/users"
+        },
+        {
+          "time": "2026-12-06 20:47",
           "channel": "tg",
           "text": "/users"
         }
@@ -978,11 +978,6 @@
         {
           "time": "2026-12-06 15:42",
           "channel": "tg",
-          "text": "/users"
-        },
-        {
-          "time": "2026-12-06 15:42",
-          "channel": "tg",
           "text": "/stats"
         },
         {
@@ -1222,6 +1217,11 @@
         },
         {
           "time": "2026-12-06 20:46",
+          "channel": "tg",
+          "text": "/users"
+        },
+        {
+          "time": "2026-12-06 20:47",
           "channel": "tg",
           "text": "/users"
         }
