@@ -193,6 +193,11 @@
           "time": "2026-12-06 15:43",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-06 15:43",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false
@@ -517,6 +522,11 @@
           "time": "2026-12-06 15:43",
           "channel": "tg",
           "text": "/stats"
+        },
+        {
+          "time": "2026-12-06 15:43",
+          "channel": "tg",
+          "text": "/start"
         },
         {
           "time": "2026-12-06 15:43",
