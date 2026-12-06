@@ -123,6 +123,11 @@
           "time": "2026-12-06 17:06",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-06 17:09",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false
@@ -970,6 +975,11 @@
           "time": "2026-12-06 17:06",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-06 17:09",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false
@@ -1000,5 +1010,7 @@
     "REF4VGXXK": "web_35.230.106.76",
     "REFNC7D4Z": "5573064206",
     "REFCVB4W5": "web_45.162.230.68"
-  }
+  },
+  "gumroad_licenses": {},
+  "gumroad_pings": []
 }
