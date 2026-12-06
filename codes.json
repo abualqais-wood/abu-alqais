@@ -78,6 +78,11 @@
           "time": "2026-12-06 16:56",
           "channel": "tg",
           "text": "/usrs"
+        },
+        {
+          "time": "2026-12-06 16:56",
+          "channel": "tg",
+          "text": "/activate"
         }
       ],
       "banned": false
@@ -791,6 +796,11 @@
           "time": "2026-12-06 16:56",
           "channel": "tg",
           "text": "/usrs"
+        },
+        {
+          "time": "2026-12-06 16:56",
+          "channel": "tg",
+          "text": "/activate"
         }
       ],
       "banned": false
