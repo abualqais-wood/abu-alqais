@@ -566,6 +566,11 @@
           "time": "2026-12-06 20:21",
           "channel": "tg",
           "text": "[ملف/رسالة]"
+        },
+        {
+          "time": "2026-12-06 20:22",
+          "channel": "tg",
+          "text": "/start REFNC7D4Z"
         }
       ],
       "banned": false
@@ -1204,6 +1209,11 @@
           "time": "2026-12-06 20:21",
           "channel": "tg",
           "text": "[ملف/رسالة]"
+        },
+        {
+          "time": "2026-12-06 20:22",
+          "channel": "tg",
+          "text": "/start REFNC7D4Z"
         }
       ],
       "banned": false
