@@ -494,6 +494,11 @@
           "time": "2026-12-06 19:58",
           "channel": "tg",
           "text": "/revoke  5573064206"
+        },
+        {
+          "time": "2026-12-06 20:03",
+          "channel": "tg",
+          "text": "[ملف/رسالة]"
         }
       ],
       "banned": false
@@ -1088,6 +1093,11 @@
           "time": "2026-12-06 19:58",
           "channel": "tg",
           "text": "/revoke  5573064206"
+        },
+        {
+          "time": "2026-12-06 20:03",
+          "channel": "tg",
+          "text": "[ملف/رسالة]"
         }
       ],
       "banned": false
