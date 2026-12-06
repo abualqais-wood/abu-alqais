@@ -571,6 +571,11 @@
           "time": "2026-12-06 20:22",
           "channel": "tg",
           "text": "/start REFNC7D4Z"
+        },
+        {
+          "time": "2026-12-06 20:39",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false
@@ -1214,6 +1219,11 @@
           "time": "2026-12-06 20:22",
           "channel": "tg",
           "text": "/start REFNC7D4Z"
+        },
+        {
+          "time": "2026-12-06 20:39",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false
