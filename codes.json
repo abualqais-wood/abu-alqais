@@ -98,6 +98,11 @@
           "time": "2026-12-06 17:00",
           "channel": "tg",
           "text": "/activate"
+        },
+        {
+          "time": "2026-12-06 17:00",
+          "channel": "tg",
+          "text": "/users"
         }
       ],
       "banned": false
@@ -880,6 +885,11 @@
           "time": "2026-12-06 17:00",
           "channel": "tg",
           "text": "/activate"
+        },
+        {
+          "time": "2026-12-06 17:00",
+          "channel": "tg",
+          "text": "/users"
         }
       ],
       "banned": false
