@@ -333,6 +333,74 @@ def get_web_trial_status(client_ip: str, cookie_trial_start: str = "", store=Non
         "matched_uid": matched_uid or ""
     }
 
+def fmt_remaining(seconds):
+    seconds = max(0, int(seconds))
+    d = seconds // 86400
+    h = (seconds % 86400) // 3600
+    m = (seconds % 3600) // 60
+    if d:
+        return f"{d} يوم و {h} ساعة"
+    return f"{h} ساعة و {m} دقيقة"
+
+def get_plan_info(uid_str, store=None):
+    """معلومات خطة المستخدم: النوع والمصدر والمتبقي والمكافأة (للأمر /myplan)."""
+    st = store if store is not None else load_store(force=True)
+    uid_str = str(uid_str)
+    now_ts = int(time.time())
+    u = _normalize_user_record(uid_str, st.get("tg_users", {}).get(uid_str) or st.get("users_meta", {}).get(uid_str) or {})
+    pro_until = int(u.get("pro_until") or 0)
+    t_start = int(u.get("trial_start") or now_ts)
+    trial_rem = max(0, TRIAL_SECONDS - max(0, now_ts - t_start))
+    refs = len(u.get("referrals") or [])
+    bonus_days = (refs // REFERRAL_TARGET) * (REFERRAL_REWARD_SECONDS // 86400)
+    used_code = None
+    for c_key, c_val in (st.get("codes") or {}).items():
+        if isinstance(c_val, dict) and str(c_val.get("used_by")) == uid_str:
+            used_code = c_key
+    if pro_until > now_ts:
+        tier = u.get("tier") if u.get("tier") in TIERS else "pro"
+        if u.get("gumroad_license"):
+            source = "اشتراك Gumroad (يتجدد تلقائياً)"
+        elif used_code:
+            source = "كود تفعيل يدوي"
+        elif bonus_days:
+            source = "مكافأة الدعوات"
+        else:
+            source = "تفعيل يدوي"
+        kind, remaining = "paid", pro_until - now_ts
+    elif trial_rem > 0:
+        tier, source, kind, remaining = None, "", "trial", trial_rem
+    else:
+        tier, source, kind, remaining = None, "", "expired", 0
+    return {"kind": kind, "tier": tier, "source": source, "remaining": remaining,
+            "referrals": refs, "bonus_days": bonus_days,
+            "ref_code": u.get("ref_code") or ""}
+
+def build_myplan_text(uid_str, is_admin=False):
+    info = get_plan_info(uid_str)
+    lines = ["📋 خطتك الحالية"]
+    if is_admin:
+        lines.append("👑 أنت الأدمن: وصول كامل بدون حدود.")
+    if info["kind"] == "paid":
+        lines.append(f"⭐ الباقة: {TIERS[info['tier']]['name']}")
+        lines.append(f"🔖 المصدر: {info['source']}")
+        lines.append(f"⏳ المتبقي: {fmt_remaining(info['remaining'])}")
+    elif info["kind"] == "trial":
+        lines.append("🆓 الباقة: فترة تجربة مجانية")
+        lines.append(f"⏳ المتبقي: {fmt_remaining(info['remaining'])}")
+    else:
+        lines.append("🔒 انتهت فترة التجربة ولا يوجد اشتراك فعّال.")
+        if GUMROAD_STORE_URL:
+            lines.append(f"💳 للاشتراك: {GUMROAD_STORE_URL}")
+        lines.append("لتفعيل كود أو مفتاح أرسل: /activate الكود")
+    ref_line = f"🎁 دعواتك: {info['referrals']}/{REFERRAL_TARGET}"
+    if info["bonus_days"]:
+        ref_line += f" | مكافأة الدعوات المكتسبة: {info['bonus_days']} أيام"
+    lines.append(ref_line)
+    if info["ref_code"]:
+        lines.append(f"🔗 كود دعوتك: {info['ref_code']}")
+    return "\n".join(lines)
+
 def record_user_message(user_id: str, text_msg: str, channel: str = "web", name: str = "", ip: str = "", loc: str = "", device: str = ""):
     uid = str(user_id).strip()
     if not uid:
@@ -1446,6 +1514,11 @@ HTML_TEMPLATE = """
         <div style="margin-top:10px; padding:8px 14px; border-radius:20px; display:inline-block; font-size:13px; font-weight:bold; {% if sub_tier=='ultra' %}background:linear-gradient(135deg,#f59e0b,#d97706); color:#fff;{% elif sub_tier=='promax' %}background:linear-gradient(135deg,#8b5cf6,#6d28d9); color:#fff;{% else %}background:linear-gradient(135deg,#10b981,#059669); color:#fff;{% endif %}">
             {% if sub_tier=='ultra' %}{{ t['badge_ultra'] }}{% elif sub_tier=='promax' %}{{ t['badge_promax'] }}{% else %}{{ t['badge_pro'] }}{% endif %}
         </div>
+        {% if sub_remaining_text %}
+        <div style="margin-top:8px; font-size:12px; opacity:0.95;">
+            ⏳ المتبقي في اشتراكك: <b>{{ sub_remaining_text }}</b>
+        </div>
+        {% endif %}
         {% else %}
         <div style="margin-top:8px; font-size:12px; opacity:0.95;">
             ⏳ التجربة / الصلاحية المتبقية: <b>{{ trial_hours }} ساعة و {{ trial_mins }} دقيقة</b>
@@ -2116,6 +2189,22 @@ def home():
     trial_hours = rem_sec // 3600
     trial_mins = (rem_sec % 3600) // 60
 
+    sub_remaining_text = ""
+    if is_pro:
+        try:
+            now_w = int(time.time())
+            pu = 0
+            if trial_info["matched_uid"]:
+                pu = int((st_ip.get("users_meta", {}).get(trial_info["matched_uid"], {}) or {}).get("pro_until") or 0)
+            if pu <= now_w and used_code_ck:
+                ci = (st_ip.get("codes", {}) or {}).get(used_code_ck.upper()) or {}
+                if ci.get("used_at"):
+                    pu = int(ci["used_at"]) + 30 * 86400
+            if pu > now_w:
+                sub_remaining_text = fmt_remaining(pu - now_w)
+        except Exception:
+            sub_remaining_text = ""
+
     users_for_view = []
     for wu in reversed(st_ip.get("web_users", [])[-30:]):
         wcopy = dict(wu)
@@ -2135,6 +2224,7 @@ def home():
         "is_admin_web": is_admin_web,
         "is_pro": is_pro,
         "sub_tier": sub_tier,
+        "sub_remaining_text": sub_remaining_text,
         "trial_hours": trial_hours,
         "trial_mins": trial_mins,
         "ref_count": trial_info["ref_count"],
@@ -2557,14 +2647,19 @@ def telegram_webhook():
             "• أرسل **صورة الطلبية** لقراءتها بالذكاء الاصطناعي.\n"
             "• أو اكتب المقاسات مباشرة (مثال: `800 600 4 2`).\n"
             "• لتفعيل اشتراكك أرسل: `/activate الكود أو مفتاح الترخيص`\n"
+            "• لمعرفة باقتك والوقت المتبقي أرسل: `/myplan`\n"
             f"• كود دعوتك: `{my_ref}` (دعواتك: {my_rcnt}/5 — كل 5 دعوات = 3 أيام مجانية)\n"
             "• استخدم الأزرار بالأسفل لتغيير الإعدادات:"
         )
         if GUMROAD_STORE_URL:
             welcome += f"\n💳 الاشتراك الشهري بالبطاقة: {GUMROAD_STORE_URL}"
         if is_admin:
-            welcome += "\n\n👑 أوامر الإدارة:\n`/newcode pro` | `/newcode promax` | `/newcode ultra` | `/stats` | `/broadcast الرسالة`\n`/ban المعرف` | `/unban المعرف` | `/users` | `/users old`"
+            welcome += "\n\n👑 أوامر الإدارة:\n`/newcode pro` | `/newcode promax` | `/newcode ultra` | `/stats` | `/broadcast الرسالة`\n`/ban المعرف` | `/unban المعرف` | `/users` | `/users old`\n`/admin` (أوامر إدارة المشتركين: أيام، باقة، إلغاء، أكواد)"
         tg_send_msg(chat_id, welcome, main_menu_markup(s, host_url))
+        return "OK", 200
+
+    if text == "/myplan" or text.startswith("/myplan@"):
+        tg_send_msg(chat_id, build_myplan_text(uid_str, is_admin))
         return "OK", 200
 
     if text in ("/menu",):
@@ -2656,6 +2751,140 @@ def telegram_webhook():
         set_user_ban_state(target_id, False)
         tg_send_msg(chat_id, f"✅ تم إلغاء حظر المستخدم `{target_id}`.")
         return "OK", 200
+
+    # ===== أوامر الإدارة الإضافية (للأدمن فقط) =====
+    _adm_cmd = text.split(maxsplit=1)[0].lower().split("@")[0] if text.startswith("/") else ""
+    if _adm_cmd in ("/adddays", "/settier", "/grant", "/revoke", "/userinfo", "/codeinfo", "/unban_code", "/delcode", "/codetier", "/admin"):
+        if not is_admin:
+            return "OK", 200
+        _a = text.split()[1:]
+        _fmt = lambda ts: time.strftime("%Y-%m-%d %H:%M", time.gmtime(int(ts) + 3 * 3600)) if ts else "-"
+        def _adm_get(st, uid):
+            rec = st["tg_users"].get(uid) or st["users_meta"].get(uid)
+            return _normalize_user_record(uid, rec) if rec is not None else None
+        def _adm_put(st, uid, rec):
+            st["tg_users"][uid] = rec
+            st["users_meta"][uid] = rec
+            save_store(st)
+        if _adm_cmd == "/admin":
+            tg_send_msg(chat_id, "👑 أوامر إدارة المشتركين:\n`/userinfo المعرف`\n`/adddays المعرف 10` (للإنقاص: -5)\n`/settier المعرف pro|promax|ultra`\n`/grant المعرف ultra 30` (يعطيه باقة وأيام)\n`/revoke المعرف` (يلغي الاشتراك)\n`/ban المعرف` | `/unban المعرف`\n`/codeinfo الكود`\n`/codetier الكود pro|promax|ultra`\n`/ban_code الكود` | `/unban_code الكود` | `/delcode الكود`")
+            return "OK", 200
+        if _adm_cmd == "/userinfo":
+            if len(_a) < 1:
+                tg_send_msg(chat_id, "الصيغة: `/userinfo المعرف`")
+                return "OK", 200
+            st = load_store(force=True)
+            uid = _a[0]
+            rec = _adm_get(st, uid)
+            if rec is None:
+                tg_send_msg(chat_id, "❌ المستخدم غير موجود.")
+                return "OK", 200
+            pu = int(rec.get("pro_until") or 0)
+            left = max(0, pu - now_ts)
+            used_codes = [c for c, v in st.get("codes", {}).items() if str(v.get("used_by")) == uid]
+            tg_send_msg(chat_id, f"👤 {str(rec.get('name'))[:40]} | `{uid}`\n• الباقة: {rec.get('tier')}\n• ينتهي: {_fmt(pu)}\n• المتبقي: {left // 86400} يوم و {(left % 86400) // 3600} ساعة\n• محظور: {'نعم' if is_user_banned(uid, '', st) else 'لا'}\n• الأكواد المستخدمة: {', '.join(used_codes) or '-'}\n• Gumroad: {'نعم' if rec.get('gumroad_license') else 'لا'}")
+            return "OK", 200
+        if _adm_cmd == "/adddays":
+            try:
+                uid, days = _a[0], float(_a[1])
+            except Exception:
+                tg_send_msg(chat_id, "الصيغة: `/adddays المعرف عدد_الأيام`\nمثال: `/adddays 123456 10` أو `/adddays 123456 -5`")
+                return "OK", 200
+            st = load_store(force=True)
+            rec = _adm_get(st, uid)
+            if rec is None:
+                tg_send_msg(chat_id, "❌ المستخدم غير موجود.")
+                return "OK", 200
+            cur = int(rec.get("pro_until") or 0)
+            base = max(cur, now_ts) if days > 0 else cur
+            rec["pro_until"] = max(0, int(base + days * 86400))
+            if rec["pro_until"] and rec["pro_until"] <= now_ts:
+                rec["pro_until"] = 0
+            rec["trial_used"] = True
+            _adm_put(st, uid, rec)
+            left = max(0, rec["pro_until"] - now_ts)
+            tg_send_msg(chat_id, f"✅ تم تعديل `{uid}` بمقدار {days:g} يوم.\nينتهي: {_fmt(rec['pro_until'])} (المتبقي {left // 86400} يوم)")
+            return "OK", 200
+        if _adm_cmd in ("/settier", "/codetier") or _adm_cmd == "/grant":
+            try:
+                target, tier = _a[0], _a[1].lower()
+                assert tier in TIERS
+            except Exception:
+                tg_send_msg(chat_id, "الصيغة:\n`/settier المعرف pro|promax|ultra`\n`/codetier الكود pro|promax|ultra`\n`/grant المعرف ultra 30`")
+                return "OK", 200
+            st = load_store(force=True)
+            if _adm_cmd == "/codetier":
+                ck = target.upper()
+                if ck not in st.get("codes", {}):
+                    tg_send_msg(chat_id, "❌ الكود غير موجود.")
+                    return "OK", 200
+                st["codes"][ck]["tier"] = tier
+                owner = st["codes"][ck].get("used_by")
+                if owner and owner in st.get("tg_users", {}):
+                    st["tg_users"][owner]["tier"] = tier
+                    if owner in st.get("users_meta", {}):
+                        st["users_meta"][owner]["tier"] = tier
+                save_store(st)
+                tg_send_msg(chat_id, f"✅ الكود `{ck}` صار باقة {TIERS[tier]['name']}." + (" وتم تحديث صاحبه." if owner else ""))
+                return "OK", 200
+            rec = _adm_get(st, target)
+            if rec is None:
+                tg_send_msg(chat_id, "❌ المستخدم غير موجود.")
+                return "OK", 200
+            rec["tier"] = tier
+            extra = ""
+            if _adm_cmd == "/grant":
+                try:
+                    gdays = float(_a[2]) if len(_a) > 2 else 30.0
+                except Exception:
+                    gdays = 30.0
+                rec["pro_until"] = int(max(int(rec.get("pro_until") or 0), now_ts) + gdays * 86400)
+                rec["trial_used"] = True
+                extra = f" لمدة {gdays:g} يوم"
+            _adm_put(st, target, rec)
+            tg_send_msg(chat_id, f"✅ `{target}` الآن باقة {TIERS[tier]['name']}{extra}.\nينتهي: {_fmt(rec.get('pro_until'))}")
+            return "OK", 200
+        if _adm_cmd == "/revoke":
+            if len(_a) < 1:
+                tg_send_msg(chat_id, "الصيغة: `/revoke المعرف`")
+                return "OK", 200
+            st = load_store(force=True)
+            uid = _a[0]
+            rec = _adm_get(st, uid)
+            if rec is None:
+                tg_send_msg(chat_id, "❌ المستخدم غير موجود.")
+                return "OK", 200
+            rec["pro_until"] = 0
+            _adm_put(st, uid, rec)
+            tg_send_msg(chat_id, f"✅ تم إلغاء اشتراك `{uid}` (بدون حظر).")
+            return "OK", 200
+        if _adm_cmd in ("/codeinfo", "/unban_code", "/delcode"):
+            if len(_a) < 1:
+                tg_send_msg(chat_id, f"الصيغة: `{_adm_cmd} الكود`")
+                return "OK", 200
+            ck = _a[0].upper()
+            st = load_store(force=True)
+            ci = st.get("codes", {}).get(ck)
+            if _adm_cmd == "/unban_code":
+                st["banned_codes"] = [x for x in st.get("banned_codes", []) if x != ck]
+                if ci:
+                    ci["banned"] = False
+                save_store(st)
+                tg_send_msg(chat_id, f"✅ تم فك حظر الكود `{ck}`. (اشتراك صاحبه يرجع بـ /adddays لو تبي)")
+                return "OK", 200
+            if not ci:
+                tg_send_msg(chat_id, "❌ الكود غير موجود.")
+                return "OK", 200
+            if _adm_cmd == "/delcode":
+                if ci.get("used"):
+                    tg_send_msg(chat_id, "⚠️ الكود مستخدم. استخدم `/ban_code` أو `/revoke` بدل الحذف.")
+                    return "OK", 200
+                st["codes"].pop(ck, None)
+                save_store(st)
+                tg_send_msg(chat_id, f"🗑️ تم حذف الكود `{ck}`.")
+                return "OK", 200
+            tg_send_msg(chat_id, f"🎟️ `{ck}`\n• الباقة: {ci.get('tier')}\n• مستخدم: {'نعم' if ci.get('used') else 'لا'}\n• بواسطة: {ci.get('used_by') or '-'}\n• محظور: {'نعم' if (ci.get('banned') or ck in st.get('banned_codes', [])) else 'لا'}")
+            return "OK", 200
 
     if text.startswith("/newcode"):
         if not is_admin:
