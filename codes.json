@@ -773,6 +773,25 @@
       "tier": "pro",
       "referred_by": "",
       "banned": false
+    },
+    {
+      "id": "web_35.227.183.65",
+      "name": "زائر (35.227.183.65)",
+      "ip": "35.227.183.65",
+      "device": "Go-http-client/2.0",
+      "loc": "United States - The Dalles",
+      "time": "2026-12-06 19:00",
+      "ref": "مباشر",
+      "trial_start": 1796583622,
+      "ref_code": "REFAAM8AD",
+      "referrals": [],
+      "messages": [],
+      "first_seen": 1796583622,
+      "trial_used": false,
+      "pro_until": 0,
+      "tier": "pro",
+      "referred_by": "",
+      "banned": false
     }
   ],
   "users_meta": {
@@ -1190,6 +1209,25 @@
       "tier": "pro",
       "referred_by": "",
       "banned": false
+    },
+    "web_35.227.183.65": {
+      "id": "web_35.227.183.65",
+      "name": "زائر (35.227.183.65)",
+      "ip": "35.227.183.65",
+      "device": "Go-http-client/2.0",
+      "loc": "United States - The Dalles",
+      "time": "2026-12-06 19:00",
+      "ref": "مباشر",
+      "trial_start": 1796583622,
+      "ref_code": "REFAAM8AD",
+      "referrals": [],
+      "messages": [],
+      "first_seen": 1796583622,
+      "trial_used": false,
+      "pro_until": 0,
+      "tier": "pro",
+      "referred_by": "",
+      "banned": false
     }
   },
   "ref_index": {
@@ -1198,7 +1236,8 @@
     "REF4VGXXK": "web_35.230.106.76",
     "REFNC7D4Z": "5573064206",
     "REFCVB4W5": "web_45.162.230.68",
-    "REFC3ZHTS": "web_45.162.230.69"
+    "REFC3ZHTS": "web_45.162.230.69",
+    "REFAAM8AD": "web_35.227.183.65"
   },
   "gumroad_licenses": {
     "EF199907-A51A4EBA-BBA28120-BBDB4F12": "5573064206"
