@@ -128,6 +128,11 @@
           "time": "2026-12-06 17:09",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-06 17:09",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false
@@ -973,6 +978,11 @@
         },
         {
           "time": "2026-12-06 17:06",
+          "channel": "tg",
+          "text": "/start"
+        },
+        {
+          "time": "2026-12-06 17:09",
           "channel": "tg",
           "text": "/start"
         },
