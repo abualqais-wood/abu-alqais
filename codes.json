@@ -314,6 +314,11 @@
           "time": "2026-12-06 17:00",
           "channel": "tg",
           "text": "/users"
+        },
+        {
+          "time": "2026-12-06 17:00",
+          "channel": "tg",
+          "text": "[ملف/رسالة]"
         }
       ],
       "banned": false
@@ -771,6 +776,11 @@
           "time": "2026-12-06 17:00",
           "channel": "tg",
           "text": "/users"
+        },
+        {
+          "time": "2026-12-06 17:00",
+          "channel": "tg",
+          "text": "[ملف/رسالة]"
         }
       ],
       "banned": false
