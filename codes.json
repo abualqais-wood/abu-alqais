@@ -424,6 +424,11 @@
           "time": "2026-12-06 18:15",
           "channel": "tg",
           "text": "/revoke EF199907-A51A4EBA-BBA28120-BBDB4F12"
+        },
+        {
+          "time": "2026-12-06 18:15",
+          "channel": "tg",
+          "text": "/settier"
         }
       ],
       "banned": false
@@ -926,6 +931,11 @@
           "time": "2026-12-06 18:15",
           "channel": "tg",
           "text": "/revoke EF199907-A51A4EBA-BBA28120-BBDB4F12"
+        },
+        {
+          "time": "2026-12-06 18:15",
+          "channel": "tg",
+          "text": "/settier"
         }
       ],
       "banned": false
