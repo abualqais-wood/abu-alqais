@@ -143,6 +143,11 @@
           "time": "2026-12-06 18:13",
           "channel": "tg",
           "text": "/activate"
+        },
+        {
+          "time": "2026-12-06 18:13",
+          "channel": "tg",
+          "text": "EF199907-A51A4EBA-BBA28120-BBDB4F12"
         }
       ],
       "banned": false
@@ -1010,6 +1015,11 @@
           "time": "2026-12-06 18:13",
           "channel": "tg",
           "text": "/activate"
+        },
+        {
+          "time": "2026-12-06 18:13",
+          "channel": "tg",
+          "text": "EF199907-A51A4EBA-BBA28120-BBDB4F12"
         }
       ],
       "banned": false
