@@ -404,6 +404,7 @@ def build_myplan_text(uid_str, is_admin=False):
     lines.append(ref_line)
     if info["ref_code"]:
         lines.append(f"🔗 كود دعوتك: {info['ref_code']}")
+    lines.append("💬 للدعم والاستفسارات: @TUUU0")
     return "\n".join(lines)
 
 def record_user_message(user_id: str, text_msg: str, channel: str = "web", name: str = "", ip: str = "", loc: str = "", device: str = ""):
@@ -2690,13 +2691,55 @@ def main_menu_markup(s, host_url=""):
         [{"text": f"💰 العملة: {s['curr']}", "callback_data": "toggle_curr"},
          {"text": f"🔄 التدوير: {rot_txt}", "callback_data": "toggle_rot"}],
         [{"text": f"🪚 المنشار: {s['kerf']} مم", "callback_data": "toggle_kerf"},
-         {"text": "🖼️ أنواع الخشب", "callback_data": "wood_catalog"}],
-        [{"text": "🧊 قوالب جاهزة (خزائن/طاولات)", "callback_data": "menu_tpl"}],
-        [{"text": "📲 تنزيل التطبيق", "callback_data": "get_apk"}],
+         {"text": "🧊 قوالب جاهزة", "callback_data": "menu_tpl"}],
+        [{"text": "🖼️ أنواع الخشب", "callback_data": "wood_catalog"},
+         {"text": "⚙️ المزيد", "callback_data": "menu_more"}],
+    ]
+    return {"inline_keyboard": kb}
+
+def more_menu_markup(host_url=""):
+    kb = [
+        [{"text": "🎁 رابط دعوتي", "callback_data": "my_invite"},
+         {"text": "📋 باقتي", "callback_data": "my_plan"}],
+        [{"text": "📲 تنزيل التطبيق", "callback_data": "get_apk"},
+         {"text": "💬 الدعم", "url": "https://t.me/TUUU0"}],
     ]
     if host_url:
         kb.append([{"text": "🌐 فتح الموقع الكامل", "url": host_url}])
+    for label, url in gumroad_subscribe_links():
+        kb.append([{"text": label, "url": url}])
+    kb.append([{"text": "🔙 رجوع", "callback_data": "back_main"}])
     return {"inline_keyboard": kb}
+
+_BOT_USERNAME_CACHE = {}
+def get_bot_username():
+    if _BOT_USERNAME_CACHE.get("u"):
+        return _BOT_USERNAME_CACHE["u"]
+    try:
+        r = tg_api("getMe") or {}
+        un = ((r.get("result") or {}).get("username") or "").strip()
+        if un:
+            _BOT_USERNAME_CACHE["u"] = un
+        return un
+    except Exception:
+        return ""
+
+def build_invite_text(uid_str):
+    code = ensure_ref_code(uid_str)
+    rec = load_store(force=True).get("users_meta", {}).get(uid_str, {})
+    cnt = len(rec.get("referrals") or [])
+    un = get_bot_username()
+    if un:
+        link = f"https://t.me/{un}?start={code}"
+    else:
+        link = f"(كود دعوتك: {code})"
+    return (
+        "🎁 رابط دعوتك الخاص:\n"
+        f"{link}\n\n"
+        "شاركه مع أصدقائك؛ كل من يفتح الرابط ويبدأ البوت يُحسب كدعوة.\n"
+        f"كل {REFERRAL_TARGET} دعوات صحيحة = 3 أيام مجانية.\n"
+        f"دعواتك الحالية: {cnt} / {REFERRAL_TARGET}"
+    )
 
 def gumroad_subscribe_links():
     """روابط الاشتراك المعروضة للمستخدم (أزرار). إن وُجدت روابط Pro/Ultra لا يظهر نص الآيبان."""
@@ -2882,6 +2925,14 @@ def telegram_webhook():
             tg_send_msg(chat_id, "اختر من القائمة:", main_menu_markup(s, host_url))
         elif data == "get_apk":
             send_apk(chat_id)
+        elif data == "menu_more":
+            tg_edit_msg(chat_id, msg_id, "⚙️ المزيد:", more_menu_markup(host_url))
+        elif data == "my_invite":
+            tg_send_msg(chat_id, build_invite_text(str(chat_id)))
+        elif data == "my_plan":
+            _cb_uid = str((cb.get("from") or {}).get("id", chat_id))
+            _cb_admin = bool(ADMIN_CHAT_ID and _cb_uid == str(ADMIN_CHAT_ID).strip())
+            tg_send_msg(chat_id, build_myplan_text(str(chat_id), _cb_admin))
         elif data == "back_main":
             tg_edit_msg(chat_id, msg_id, "⚙️ إعدادات التقطيع الحالية:", main_menu_markup(s, host_url))
         return "OK", 200
