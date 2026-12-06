@@ -479,6 +479,11 @@
           "time": "2026-12-06 19:57",
           "channel": "tg",
           "text": "/admin"
+        },
+        {
+          "time": "2026-12-06 19:58",
+          "channel": "tg",
+          "text": "/revoke  5573064206"
         }
       ],
       "banned": false
@@ -1068,6 +1073,11 @@
           "time": "2026-12-06 19:57",
           "channel": "tg",
           "text": "/admin"
+        },
+        {
+          "time": "2026-12-06 19:58",
+          "channel": "tg",
+          "text": "/revoke  5573064206"
         }
       ],
       "banned": false
