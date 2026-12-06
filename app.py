@@ -4,6 +4,7 @@ import time
 import threading
 import json
 import random
+import secrets
 import string
 import re
 import io
@@ -37,7 +38,7 @@ TIERS = {
     "ultra": {"name": "Ultra (أولترا)", "price": "750 TL / شهرياً", "desc": "كل ميزات Pro Max + تصدير CNC CSV + قارتيلا 75+75 + PDF + ملصقات Etiket"}
 }
 
-ADMIN_UNLOCK_CODE = os.getenv("ADMIN_UNLOCK_CODE", "QAIS2026").strip()
+ADMIN_UNLOCK_CODE = os.getenv("ADMIN_UNLOCK_CODE", "").strip()
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()
@@ -46,10 +47,22 @@ ADMIN_CHAT_ID = os.getenv("ADMIN_CHAT_ID", "").strip()
 
 _RAW_SECRET = os.getenv("APP_SECRET_KEY", "").strip()
 if not _RAW_SECRET:
-    _seed = f"{ADMIN_UNLOCK_CODE}|{TELEGRAM_BOT_TOKEN}|{GITHUB_TOKEN}|abu_alqais_2026"
-    _RAW_SECRET = hashlib.sha256(_seed.encode("utf-8")).hexdigest()
+    # No APP_SECRET_KEY set: use a random key (sessions reset on restart). Set APP_SECRET_KEY on Render.
+    _RAW_SECRET = secrets.token_hex(32)
 app.secret_key = _RAW_SECRET
 SIGNING_KEY = _RAW_SECRET.encode("utf-8")
+
+# Secret sent by Telegram in X-Telegram-Bot-Api-Secret-Token. Set TELEGRAM_WEBHOOK_SECRET (A-Z a-z 0-9 _ -),
+# otherwise it is derived from the bot token.
+TELEGRAM_WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
+if not TELEGRAM_WEBHOOK_SECRET and TELEGRAM_BOT_TOKEN:
+    TELEGRAM_WEBHOOK_SECRET = hmac.new(TELEGRAM_BOT_TOKEN.encode("utf-8"), b"tg-webhook-secret", hashlib.sha256).hexdigest()
+
+def is_admin_code(value) -> bool:
+    """Constant-time check of the admin code. Always False when ADMIN_UNLOCK_CODE is not set."""
+    if not ADMIN_UNLOCK_CODE or not value:
+        return False
+    return hmac.compare_digest(str(value).encode("utf-8"), ADMIN_UNLOCK_CODE.encode("utf-8"))
 
 def sign_value(val: str) -> str:
     payload = str(val)
@@ -364,8 +377,8 @@ def generate_single_code(tier="pro"):
     if tier not in TIERS:
         tier = "pro"
     store = load_store(force=True)
-    part1 = "".join(random.choices(string.digits, k=4))
-    part2 = "".join(random.choices(string.ascii_uppercase, k=2))
+    part1 = "".join(secrets.choice(string.digits) for _ in range(4))
+    part2 = "".join(secrets.choice(string.ascii_uppercase) for _ in range(2))
     prefix = {"pro": "PRO", "promax": "MAX", "ultra": "ULT"}[tier]
     new_code = f"QAIS-{prefix}-{part1}-{part2}"
     store["codes"][new_code] = {"used": False, "tier": tier, "created_at": int(time.time()), "used_at": None, "used_by": None}
@@ -374,7 +387,7 @@ def generate_single_code(tier="pro"):
 
 def redeem_single_code(code_str, user_id="web"):
     code_str = code_str.strip().upper()
-    if code_str == ADMIN_UNLOCK_CODE:
+    if is_admin_code(code_str):
         return True, "تم التفعيل (كود الإدارة - Ultra)!", "ultra"
     store = load_store(force=True)
     c_info = store["codes"].get(code_str)
@@ -1631,7 +1644,7 @@ def _check_web_admin():
     signed_adm = request.cookies.get("adm_sig", "")
     if verify_signed_value(signed_adm) == "1":
         return True
-    if request.args.get("admin") == ADMIN_UNLOCK_CODE:
+    if is_admin_code(request.args.get("admin")):
         return True
     return False
 
@@ -1717,7 +1730,8 @@ def admin_users_page():
                 merged[uid] = _normalize_user_record(uid, wu)
 
     rows_html = ""
-    for uid, u in reversed(list(merged.items())):
+    _old_first = (request.args.get("order") or "").lower() == "old"
+    for uid, u in sorted(merged.items(), key=lambda kv: int(kv[1].get("first_seen") or 0), reverse=not _old_first):
         banned_now = is_user_banned(uid, u.get("ip", ""), st)
         badge_txt = "🚫 محظور" if banned_now else "✅ نشط"
         badge_col = "#dc2626" if banned_now else "#059669"
@@ -1747,11 +1761,12 @@ def admin_users_page():
     <body style="font-family:Tahoma,Arial; background:#f1f5f9; padding:14px; max-width:720px; margin:auto;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
             <h2 style="margin:0; color:#1e3a8a;">👑 إدارة المستخدمين ({len(merged)})</h2>
+            <a href="/admin/users?order={'new' if _old_first else 'old'}" style="text-decoration:none; background:#475569; color:#fff; padding:7px 12px; border-radius:8px; font-size:12px; font-weight:bold;">{'⬇️ الأحدث أولاً' if _old_first else '⬆️ الأقدم أولاً'}</a>
             <a href="/" style="text-decoration:none; background:#2563eb; color:#fff; padding:7px 12px; border-radius:8px; font-size:12px; font-weight:bold;">🏠 الرئيسية</a>
         </div>
         {rows_html}
     </body></html>""")
-    if request.args.get("admin") == ADMIN_UNLOCK_CODE:
+    if is_admin_code(request.args.get("admin")):
         resp.set_cookie("adm_sig", sign_value("1"), max_age=30*86400, httponly=True, samesite="Lax")
     return resp
 
@@ -1976,7 +1991,7 @@ def home():
                 resp.set_cookie("pro_sig", sign_value("1"), max_age=30*86400, httponly=True, samesite="Lax")
                 resp.set_cookie("tier_sig", sign_value(tier), max_age=30*86400, httponly=True, samesite="Lax")
                 resp.set_cookie("used_code", code.strip().upper(), max_age=30*86400, httponly=True, samesite="Lax")
-                if code.strip().upper() == ADMIN_UNLOCK_CODE:
+                if is_admin_code(code.strip().upper()):
                     resp.set_cookie("adm_sig", sign_value("1"), max_age=30*86400, httponly=True, samesite="Lax")
                 return attach_security_cookies(resp)
             ctx["paywall"], ctx["error"] = True, tr_err(msg_txt, lang)
@@ -2193,12 +2208,18 @@ def tg_download_file(file_id):
 def set_webhook():
     if not TELEGRAM_BOT_TOKEN:
         return "❌ يرجى إضافة TELEGRAM_BOT_TOKEN في إعدادات Environment Variables على Render أولاً.", 400
+    if not is_admin_code(request.args.get("admin")):
+        return "Forbidden", 403
     webhook_url = f"https://{request.host}/telegram_webhook"
-    res = tg_api("setWebhook", data={"url": webhook_url})
+    res = tg_api("setWebhook", data={"url": webhook_url, "secret_token": TELEGRAM_WEBHOOK_SECRET})
     return jsonify({"webhook_url": webhook_url, "telegram_response": res})
 
 @app.route("/telegram_webhook", methods=["POST"])
 def telegram_webhook():
+    if not TELEGRAM_WEBHOOK_SECRET or not hmac.compare_digest(
+            request.headers.get("X-Telegram-Bot-Api-Secret-Token", "").encode("utf-8"),
+            TELEGRAM_WEBHOOK_SECRET.encode("utf-8")):
+        return "Forbidden", 403
     update = request.get_json(silent=True) or {}
     upd_id = update.get("update_id")
     if upd_id is not None:
@@ -2334,6 +2355,8 @@ def telegram_webhook():
     record_user_message(uid_str, fwd_txt, channel="tg", name=u_name)
     if not is_admin and ADMIN_CHAT_ID:
         tg_send_msg(ADMIN_CHAT_ID, f"📩 رسالة من: {u_name} (`{chat_id}`)\n{fwd_txt}")
+        if not text and msg.get("message_id"):
+            tg_api("copyMessage", data={"chat_id": ADMIN_CHAT_ID, "from_chat_id": chat_id, "message_id": msg["message_id"]})
 
     if text.startswith("/start"):
         parts = text.split(maxsplit=1)
@@ -2364,7 +2387,7 @@ def telegram_webhook():
             "• استخدم الأزرار بالأسفل لتغيير الإعدادات:"
         )
         if is_admin:
-            welcome += "\n\n👑 أوامر الإدارة:\n`/newcode pro` | `/newcode promax` | `/newcode ultra` | `/stats` | `/broadcast الرسالة`\n`/ban المعرف` | `/unban المعرف`"
+            welcome += "\n\n👑 أوامر الإدارة:\n`/newcode pro` | `/newcode promax` | `/newcode ultra` | `/stats` | `/broadcast الرسالة`\n`/ban المعرف` | `/unban المعرف` | `/users` | `/users old`"
         tg_send_msg(chat_id, welcome, main_menu_markup(s, host_url))
         return "OK", 200
 
@@ -2393,6 +2416,37 @@ def telegram_webhook():
                 tg_send_msg(uid, f"📢 إعلان من الإدارة:\n\n{b_msg}")
                 sent += 1
         tg_send_msg(chat_id, f"✅ تم إرسال الإذاعة إلى {sent} مستخدم.")
+        return "OK", 200
+
+    if text == "/users" or text.startswith("/users "):
+        if not is_admin:
+            return "OK", 200
+        args = text.split()[1:]
+        oldest = "old" in [x.lower() for x in args]
+        page = 1
+        for x in args:
+            if x.isdigit():
+                page = max(1, int(x))
+        st = load_store(force=True)
+        merged_u = {}
+        for k, rec in (st.get("users_meta") or {}).items():
+            merged_u[str(k)] = _normalize_user_record(str(k), rec)
+        for k, rec in (st.get("tg_users") or {}).items():
+            base = merged_u.get(str(k), {})
+            base.update(rec if isinstance(rec, dict) else {})
+            merged_u[str(k)] = _normalize_user_record(str(k), base)
+        items = sorted(merged_u.items(), key=lambda kv: int(kv[1].get("first_seen") or 0), reverse=not oldest)
+        per_page = 30
+        pages = max(1, (len(items) + per_page - 1) // per_page)
+        page = min(page, pages)
+        chunk = items[(page - 1) * per_page: page * per_page]
+        lines = [f"👥 المستخدمون ({len(items)}) - {'الأقدم أولاً' if oldest else 'الأحدث أولاً'} - صفحة {page}/{pages}"]
+        for k, u in chunk:
+            flag = "🚫" if is_user_banned(k, u.get("ip", ""), st) else "✅"
+            lines.append(f"{flag} {str(u.get('name') or k)[:40]} | {k}")
+        if page < pages:
+            lines.append(f"التالي: /users{' old' if oldest else ''} {page + 1}")
+        tg_send_msg(chat_id, "\n".join(lines)[:4000])
         return "OK", 200
 
     if text.startswith("/ban_code "):
