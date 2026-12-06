@@ -2955,8 +2955,9 @@ def telegram_webhook():
         my_ref = ensure_ref_code(uid_str)
         my_rec = load_store().get("users_meta", {}).get(uid_str, {})
         my_rcnt = len(my_rec.get("referrals") or [])
+        _vname = (u_obj.get("first_name") or "").strip() or "بك"
         welcome = (
-            f"أهلاً بك في بوت أبو القيس لتقطيع الأخشاب 🪵{ref_note}\n\n"
+            f"أهلاً {_vname} 👋 في بوت النجار لتقطيع الأخشاب 🪵{ref_note}\n\n"
             "• أرسل **صورة الطلبية** لقراءتها بالذكاء الاصطناعي.\n"
             "• أو اكتب المقاسات مباشرة (مثال: `800 600 4 2`).\n"
             "• لتفعيل اشتراكك أرسل: `/activate الكود أو مفتاح الترخيص`\n"
