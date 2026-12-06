@@ -53,6 +53,11 @@ GUMROAD_ULTRA_PRODUCT_ID = os.getenv("GUMROAD_ULTRA_PRODUCT_ID", "").strip()
 GUMROAD_PING_SECRET = os.getenv("GUMROAD_PING_SECRET", "").strip()
 # رابط صفحتك/منتجك في Gumroad ليظهر للمستخدمين عند انتهاء التجربة (اختياري).
 GUMROAD_STORE_URL = os.getenv("GUMROAD_STORE_URL", "").strip()
+# روابط صفحات الاشتراك للأزرار (قابلة للتجاوز عبر متغيرات البيئة).
+GUMROAD_PRO_URL = os.getenv("GUMROAD_PRO_URL", "https://asmaeeel.gumroad.com/l/bdagkq").strip()
+GUMROAD_ULTRA_URL = os.getenv("GUMROAD_ULTRA_URL", "https://asmaeeel.gumroad.com/l/asvtej").strip()
+GUMROAD_PRO_PRICE_LABEL = os.getenv("GUMROAD_PRO_PRICE_LABEL", "9.99$ شهرياً").strip()
+GUMROAD_ULTRA_PRICE_LABEL = os.getenv("GUMROAD_ULTRA_PRICE_LABEL", "23.99$ شهرياً").strip()
 
 GUMROAD_PRODUCT_TIERS = {}
 if GUMROAD_PRO_PRODUCT_ID:
@@ -390,8 +395,8 @@ def build_myplan_text(uid_str, is_admin=False):
         lines.append(f"⏳ المتبقي: {fmt_remaining(info['remaining'])}")
     else:
         lines.append("🔒 انتهت فترة التجربة ولا يوجد اشتراك فعّال.")
-        if GUMROAD_STORE_URL:
-            lines.append(f"💳 للاشتراك: {GUMROAD_STORE_URL}")
+        for _label, _url in gumroad_subscribe_links():
+            lines.append(f"💳 {_label}: {_url}")
         lines.append("لتفعيل كود أو مفتاح أرسل: /activate الكود")
     ref_line = f"🎁 دعواتك: {info['referrals']}/{REFERRAL_TARGET}"
     if info["bonus_days"]:
@@ -2432,6 +2437,23 @@ def main_menu_markup(s, host_url=""):
         kb.append([{"text": "🌐 فتح الموقع الكامل", "url": host_url}])
     return {"inline_keyboard": kb}
 
+def gumroad_subscribe_links():
+    """روابط الاشتراك المعروضة للمستخدم (أزرار). إن وُجدت روابط Pro/Ultra لا يظهر نص الآيبان."""
+    links = []
+    if GUMROAD_PRO_URL:
+        links.append((f"💳 اشترك Pro ({GUMROAD_PRO_PRICE_LABEL})", GUMROAD_PRO_URL))
+    if GUMROAD_ULTRA_URL:
+        links.append((f"👑 اشترك Ultra ({GUMROAD_ULTRA_PRICE_LABEL})", GUMROAD_ULTRA_URL))
+    if not links and GUMROAD_STORE_URL:
+        links.append(("💳 الاشتراك الشهري بالبطاقة", GUMROAD_STORE_URL))
+    return links
+
+def subscribe_markup():
+    links = gumroad_subscribe_links()
+    if not links:
+        return None
+    return {"inline_keyboard": [[{"text": label, "url": url}] for label, url in links]}
+
 def github_upload_file(filename, content_bytes, commit_msg="Update via Telegram Bot"):
     if not (GITHUB_TOKEN and GITHUB_REPO and requests):
         raise ValueError("يرجى إضافة GITHUB_TOKEN و GITHUB_REPO في إعدادات Render أولاً.")
@@ -2653,9 +2675,24 @@ def telegram_webhook():
         )
         if GUMROAD_STORE_URL:
             welcome += f"\n💳 الاشتراك الشهري بالبطاقة: {GUMROAD_STORE_URL}"
+        if not is_admin:
+            try:
+                _info = get_plan_info(uid_str)
+                if _info["kind"] == "paid":
+                    welcome += f"\n⏳ المتبقي في اشتراكك: {fmt_remaining(_info['remaining'])}"
+                elif _info["kind"] == "trial":
+                    welcome += f"\n⏳ المتبقي في تجربتك المجانية: {fmt_remaining(_info['remaining'])}"
+                else:
+                    welcome += "\n🔒 انتهت تجربتك المجانية. اشترك من أزرار الاشتراك بالأسفل ثم أرسل المفتاح مع /activate"
+            except Exception:
+                pass
         if is_admin:
             welcome += "\n\n👑 أوامر الإدارة:\n`/newcode pro` | `/newcode promax` | `/newcode ultra` | `/stats` | `/broadcast الرسالة`\n`/ban المعرف` | `/unban المعرف` | `/users` | `/users old`\n`/admin` (أوامر إدارة المشتركين: أيام، باقة، إلغاء، أكواد)"
-        tg_send_msg(chat_id, welcome, main_menu_markup(s, host_url))
+        markup = main_menu_markup(s, host_url)
+        sub_links = gumroad_subscribe_links()
+        if sub_links:
+            markup["inline_keyboard"] += [[{"text": label, "url": url}] for label, url in sub_links]
+        tg_send_msg(chat_id, welcome, markup)
         return "OK", 200
 
     if text == "/myplan" or text.startswith("/myplan@"):
@@ -2915,7 +2952,15 @@ def telegram_webhook():
     if text.startswith("/activate"):
         parts = text.split(maxsplit=1)
         if len(parts) < 2:
-            tg_send_msg(chat_id, "⚠️ أرسل الكود هكذا:\n`/activate الكود`\nأو مفتاح ترخيص Gumroad (من إيصال الشراء) بنفس الطريقة.")
+            how_txt = (
+                "⚠️ أرسل الكود هكذا:\n`/activate الكود`\n\n"
+                "كيف تحصل على مفتاح الترخيص؟\n"
+                "1) اشترك من أزرار الاشتراك بالأسفل.\n"
+                "2) بعد الدفع يصلك إيميل إيصال من Gumroad فيه مفتاح الترخيص (License key).\n"
+                "3) انسخ المفتاح وأرسله هكذا: `/activate المفتاح`\n"
+                "وإذا عندك كود تفعيل يدوي أرسله بنفس الطريقة."
+            )
+            tg_send_msg(chat_id, how_txt, subscribe_markup())
             return "OK", 200
         code_arg = parts[1].strip()
         if GUMROAD_LICENSE_RE.match(code_arg):
@@ -2960,8 +3005,8 @@ def telegram_webhook():
             if not has_access:
                 m_code = ensure_ref_code(uid_str, st)
                 rc = len(u_info.get("referrals") or [])
-                if GUMROAD_STORE_URL:
-                    pay_txt = f"💳 اشترك بالبطاقة من هنا:\n{GUMROAD_STORE_URL}\nثم أرسل مفتاح الترخيص من إيصال الشراء: `/activate المفتاح`"
+                if gumroad_subscribe_links():
+                    pay_txt = "💳 اشترك من أزرار الاشتراك بالأسفل، وبعد الدفع يصلك مفتاح الترخيص في إيميل الإيصال من Gumroad، أرسله هكذا: `/activate المفتاح`"
                 else:
                     pay_txt = f"أو اشترك ({PRO_PRICE}) عبر الآيبان:\n{IBAN_INFO}\nثم أرسل: `/activate الكود`"
                 tg_send_msg(
@@ -2969,7 +3014,8 @@ def telegram_webhook():
                     f"🔒 انتهت فترة التجربة المجانية (24 ساعة)!\n"
                     f"🎁 دعواتك: {rc}/5 (كل 5 دعوات = 3 أيام مجانية)\n"
                     f"🔗 رابط دعوتك: `{host_url}/?ref={m_code}`\n"
-                    f"{pay_txt}"
+                    f"{pay_txt}",
+                    subscribe_markup()
                 )
                 return "OK", 200
 
