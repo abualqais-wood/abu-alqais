@@ -34,6 +34,13 @@
       "created_at": 1795471198,
       "used_at": 1795471285,
       "used_by": "243552993"
+    },
+    "QAIS-PRO-5434-SK": {
+      "used": false,
+      "tier": "pro",
+      "created_at": 1796551653,
+      "used_at": null,
+      "used_by": null
     }
   },
   "tg_users": {
