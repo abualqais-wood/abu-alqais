@@ -585,6 +585,25 @@
       "tier": "pro",
       "referred_by": "",
       "banned": false
+    },
+    {
+      "id": "web_45.162.230.68",
+      "name": "زائر (45.162.230.68)",
+      "ip": "45.162.230.68",
+      "device": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome",
+      "loc": "Brazil - São Paulo",
+      "time": "2026-12-06 16:57",
+      "ref": "مباشر",
+      "trial_start": 1796571543,
+      "ref_code": "REFCVB4W5",
+      "referrals": [],
+      "messages": [],
+      "first_seen": 1796576238,
+      "trial_used": false,
+      "pro_until": 0,
+      "tier": "pro",
+      "referred_by": "",
+      "banned": false
     }
   ],
   "users_meta": {
@@ -814,12 +833,32 @@
         }
       ],
       "banned": false
+    },
+    "web_45.162.230.68": {
+      "id": "web_45.162.230.68",
+      "name": "زائر (45.162.230.68)",
+      "ip": "45.162.230.68",
+      "device": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome",
+      "loc": "Brazil - São Paulo",
+      "time": "2026-12-06 16:57",
+      "ref": "مباشر",
+      "trial_start": 1796571543,
+      "ref_code": "REFCVB4W5",
+      "referrals": [],
+      "messages": [],
+      "first_seen": 1796576238,
+      "trial_used": false,
+      "pro_until": 0,
+      "tier": "pro",
+      "referred_by": "",
+      "banned": false
     }
   },
   "ref_index": {
     "REFMY6M6S": "243552993",
     "REFG1GWI7": "web_127.0.0.1",
     "REF4VGXXK": "web_35.230.106.76",
-    "REFNC7D4Z": "5573064206"
+    "REFNC7D4Z": "5573064206",
+    "REFCVB4W5": "web_45.162.230.68"
   }
 }
