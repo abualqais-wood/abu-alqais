@@ -158,6 +158,11 @@
           "time": "2026-12-06 18:16",
           "channel": "tg",
           "text": "/myplan"
+        },
+        {
+          "time": "2026-12-06 18:19",
+          "channel": "tg",
+          "text": "/myplan"
         }
       ],
       "banned": false,
@@ -1093,6 +1098,11 @@
         },
         {
           "time": "2026-12-06 18:16",
+          "channel": "tg",
+          "text": "/myplan"
+        },
+        {
+          "time": "2026-12-06 18:19",
           "channel": "tg",
           "text": "/myplan"
         }
