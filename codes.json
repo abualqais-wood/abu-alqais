@@ -304,6 +304,11 @@
           "time": "2026-12-06 16:46",
           "channel": "tg",
           "text": "/users"
+        },
+        {
+          "time": "2026-12-06 16:59",
+          "channel": "tg",
+          "text": "/usrs"
         }
       ],
       "banned": false
@@ -751,6 +756,11 @@
           "time": "2026-12-06 16:46",
           "channel": "tg",
           "text": "/users"
+        },
+        {
+          "time": "2026-12-06 16:59",
+          "channel": "tg",
+          "text": "/usrs"
         }
       ],
       "banned": false
