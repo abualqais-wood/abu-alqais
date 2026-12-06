@@ -138,6 +138,11 @@
           "time": "2026-12-06 17:20",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-06 18:13",
+          "channel": "tg",
+          "text": "/activate"
         }
       ],
       "banned": false
@@ -1000,6 +1005,11 @@
           "time": "2026-12-06 17:20",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-06 18:13",
+          "channel": "tg",
+          "text": "/activate"
         }
       ],
       "banned": false
