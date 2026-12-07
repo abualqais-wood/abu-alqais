@@ -26,7 +26,7 @@ except ImportError:
     requests = None
 
 app = Flask(__name__)
-APP_VERSION = "final17-expire-ocr-gate"
+APP_VERSION = "final18-revoke-kills-license"
 
 @app.route("/version", methods=["GET"])
 def _app_version():
@@ -539,6 +539,16 @@ def gumroad_purchase_active(purchase):
             return False
     return True
 
+def _strip_license(rec):
+    """إلغاء كامل: يمسح مفتاح Gumroad ويمنع إعادة تفعيله لنفس الحساب."""
+    lic = (rec.get("gumroad_license") or "").strip().upper()
+    if lic:
+        rv = rec.setdefault("revoked_licenses", [])
+        if lic not in rv:
+            rv.append(lic)
+    for f in ("gumroad_license", "gumroad_product_id", "gumroad_sale_id", "gumroad_sub_id"):
+        rec.pop(f, None)
+
 def redeem_gumroad_license(license_key, user_id="web"):
     """تفعيل اشتراك من مفتاح ترخيص Gumroad. يرجع (ok, message, tier)."""
     key = (license_key or "").strip().upper()
@@ -547,6 +557,9 @@ def redeem_gumroad_license(license_key, user_id="web"):
     store = load_store(force=True)
     store.setdefault("gumroad_licenses", {})
     uid_str = str(user_id)
+    _me = (store.get("tg_users", {}).get(uid_str) or store.get("users_meta", {}).get(uid_str) or {})
+    if key in (_me.get("revoked_licenses") or []):
+        return False, "تم إلغاء هذا الاشتراك من الإدارة.", "pro"
     owner = store["gumroad_licenses"].get(key)
     if owner and str(owner) != uid_str:
         return False, "مفتاح الترخيص هذا مستخدم من حساب آخر!", "pro"
@@ -2875,6 +2888,7 @@ def au_handle_callback(chat_id, msg_id, data):
         tg_edit_msg(chat_id, msg_id, t, kb)
     elif act == "rc":
         rec["pro_until"] = 0
+        _strip_license(rec)
         put()
         note = "تم إلغاء الاشتراك"
         show_user(uid)
@@ -3404,8 +3418,7 @@ def telegram_webhook():
             rec["pro_until"] = 0
             rec["trial_start"] = int(time.time()) - TRIAL_SECONDS - 60
             rec["trial_used"] = True
-            for _f in ("gumroad_license", "gumroad_product_id", "gumroad_sale_id", "gumroad_sub_id"):
-                rec.pop(_f, None)
+            _strip_license(rec)
             _adm_put(st, uid, rec)
             tg_send_msg(chat_id, f"⏹️ تم إنهاء التجربة والاشتراك للمستخدم `{uid}`. الحين جرب من حسابه: المفروض ينقفل.")
             return "OK", 200
@@ -3420,6 +3433,7 @@ def telegram_webhook():
                 tg_send_msg(chat_id, "❌ المستخدم غير موجود.")
                 return "OK", 200
             rec["pro_until"] = 0
+            _strip_license(rec)
             _adm_put(st, uid, rec)
             tg_send_msg(chat_id, f"✅ تم إلغاء اشتراك `{uid}` (بدون حظر).")
             return "OK", 200
