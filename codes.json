@@ -357,11 +357,6 @@
         {
           "time": "2026-12-06 18:15",
           "channel": "tg",
-          "text": "/admin"
-        },
-        {
-          "time": "2026-12-06 18:15",
-          "channel": "tg",
           "text": "/revoke"
         },
         {
@@ -603,6 +598,11 @@
           "time": "2026-12-07 19:49",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-07 20:21",
+          "channel": "tg",
+          "text": "[ملف/رسالة]"
         }
       ],
       "banned": false
@@ -1043,11 +1043,6 @@
         {
           "time": "2026-12-06 18:15",
           "channel": "tg",
-          "text": "/admin"
-        },
-        {
-          "time": "2026-12-06 18:15",
-          "channel": "tg",
           "text": "/revoke"
         },
         {
@@ -1289,6 +1284,11 @@
           "time": "2026-12-07 19:49",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-07 20:21",
+          "channel": "tg",
+          "text": "[ملف/رسالة]"
         }
       ],
       "banned": false
