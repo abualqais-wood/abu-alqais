@@ -342,11 +342,6 @@
         {
           "time": "2026-12-06 15:43",
           "channel": "tg",
-          "text": "/users"
-        },
-        {
-          "time": "2026-12-06 15:43",
-          "channel": "tg",
           "text": "/start"
         },
         {
@@ -588,6 +583,11 @@
           "time": "2026-12-07 14:56",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-07 15:03",
+          "channel": "tg",
+          "text": "[ملف/رسالة]"
         }
       ],
       "banned": false
@@ -1009,11 +1009,6 @@
         {
           "time": "2026-12-06 15:43",
           "channel": "tg",
-          "text": "/users"
-        },
-        {
-          "time": "2026-12-06 15:43",
-          "channel": "tg",
           "text": "/start"
         },
         {
@@ -1255,6 +1250,11 @@
           "time": "2026-12-07 14:56",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-07 15:03",
+          "channel": "tg",
+          "text": "[ملف/رسالة]"
         }
       ],
       "banned": false
