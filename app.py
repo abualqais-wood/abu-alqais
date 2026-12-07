@@ -26,7 +26,7 @@ except ImportError:
     requests = None
 
 app = Flask(__name__)
-APP_VERSION = "final16-stock-size-buttons"
+APP_VERSION = "final17-expire-ocr-gate"
 
 @app.route("/version", methods=["GET"])
 def _app_version():
@@ -2408,6 +2408,15 @@ def download_img(img_id):
 def ocr_endpoint():
     lang = web_lang()
     try:
+        _ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
+        _st = load_store()
+        _is_pro = verify_signed_value(request.cookies.get("pro_sig", "")) == "1"
+        _uc = request.cookies.get("used_code", "")
+        if _uc and _uc in _st.get("banned_codes", []):
+            _is_pro = False
+        _ti = get_web_trial_status(_ip, verify_signed_value(request.cookies.get("tstart_sig", "")) or "", _st)
+        if not _ti["trial_active"] and not _is_pro and not _check_web_admin():
+            return jsonify({"ok": False, "error": tr_err("انتهت فترة التجربة المجانية، اشترك للمتابعة", lang)})
         img_file = request.files.get("order_img")
         if not img_file or not img_file.filename:
             return jsonify({"ok": False, "error": tr_err("لم يتم اختيار صورة", lang)})
@@ -3292,7 +3301,7 @@ def telegram_webhook():
 
     # ===== أوامر الإدارة الإضافية (للأدمن فقط) =====
     _adm_cmd = text.split(maxsplit=1)[0].lower().split("@")[0] if text.startswith("/") else ""
-    if _adm_cmd in ("/adddays", "/settier", "/grant", "/revoke", "/userinfo", "/codeinfo", "/unban_code", "/delcode", "/codetier", "/admin"):
+    if _adm_cmd in ("/adddays", "/settier", "/grant", "/revoke", "/expire", "/userinfo", "/codeinfo", "/unban_code", "/delcode", "/codetier", "/admin"):
         if not is_admin:
             return "OK", 200
         _a = text.split()[1:]
@@ -3381,6 +3390,24 @@ def telegram_webhook():
                 extra = f" لمدة {gdays:g} يوم"
             _adm_put(st, target, rec)
             tg_send_msg(chat_id, f"✅ `{target}` الآن باقة {TIERS[tier]['name']}{extra}.\nينتهي: {_fmt(rec.get('pro_until'))}")
+            return "OK", 200
+        if _adm_cmd == "/expire":
+            if len(_a) < 1:
+                tg_send_msg(chat_id, "الصيغة: `/expire المعرف`")
+                return "OK", 200
+            st = load_store(force=True)
+            uid = _a[0]
+            rec = _adm_get(st, uid)
+            if rec is None:
+                tg_send_msg(chat_id, "❌ المستخدم غير موجود.")
+                return "OK", 200
+            rec["pro_until"] = 0
+            rec["trial_start"] = int(time.time()) - TRIAL_SECONDS - 60
+            rec["trial_used"] = True
+            for _f in ("gumroad_license", "gumroad_product_id", "gumroad_sale_id", "gumroad_sub_id"):
+                rec.pop(_f, None)
+            _adm_put(st, uid, rec)
+            tg_send_msg(chat_id, f"⏹️ تم إنهاء التجربة والاشتراك للمستخدم `{uid}`. الحين جرب من حسابه: المفروض ينقفل.")
             return "OK", 200
         if _adm_cmd == "/revoke":
             if len(_a) < 1:
