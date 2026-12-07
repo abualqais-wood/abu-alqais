@@ -410,11 +410,6 @@
       "referrals": [],
       "messages": [
         {
-          "time": "2026-12-06 20:22",
-          "channel": "tg",
-          "text": "/start REFNC7D4Z"
-        },
-        {
           "time": "2026-12-06 20:39",
           "channel": "tg",
           "text": "/start"
@@ -658,6 +653,11 @@
           "time": "2026-12-07 21:02",
           "channel": "tg",
           "text": "[ملف/رسالة]"
+        },
+        {
+          "time": "2026-12-07 21:04",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false
@@ -1115,11 +1115,6 @@
       "referrals": [],
       "messages": [
         {
-          "time": "2026-12-06 20:22",
-          "channel": "tg",
-          "text": "/start REFNC7D4Z"
-        },
-        {
           "time": "2026-12-06 20:39",
           "channel": "tg",
           "text": "/start"
@@ -1363,6 +1358,11 @@
           "time": "2026-12-07 21:02",
           "channel": "tg",
           "text": "[ملف/رسالة]"
+        },
+        {
+          "time": "2026-12-07 21:04",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false
