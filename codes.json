@@ -969,6 +969,25 @@
       "tier": "pro",
       "referred_by": "",
       "banned": false
+    },
+    {
+      "id": "web_85.106.136.60",
+      "name": "زائر (85.106.136.60)",
+      "ip": "85.106.136.60",
+      "device": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome",
+      "loc": "Türkiye - Adana",
+      "time": "2026-12-07 06:02",
+      "ref": "مباشر",
+      "trial_start": 1796571543,
+      "ref_code": "REFJV0EY2",
+      "referrals": [],
+      "messages": [],
+      "first_seen": 1796623341,
+      "trial_used": false,
+      "pro_until": 0,
+      "tier": "pro",
+      "referred_by": "",
+      "banned": false
     }
   ],
   "users_meta": {
@@ -1633,6 +1652,25 @@
         }
       ],
       "banned": false
+    },
+    "web_85.106.136.60": {
+      "id": "web_85.106.136.60",
+      "name": "زائر (85.106.136.60)",
+      "ip": "85.106.136.60",
+      "device": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome",
+      "loc": "Türkiye - Adana",
+      "time": "2026-12-07 06:02",
+      "ref": "مباشر",
+      "trial_start": 1796571543,
+      "ref_code": "REFJV0EY2",
+      "referrals": [],
+      "messages": [],
+      "first_seen": 1796623341,
+      "trial_used": false,
+      "pro_until": 0,
+      "tier": "pro",
+      "referred_by": "",
+      "banned": false
     }
   },
   "ref_index": {
@@ -1647,7 +1685,8 @@
     "REFEHKDO3": "web_4.236.33.151",
     "REFIEMB6V": "web_104.165.28.101",
     "REF8AF96P": "340417520",
-    "REFAMFKAP": "-1001445246756"
+    "REFAMFKAP": "-1001445246756",
+    "REFJV0EY2": "web_85.106.136.60"
   },
   "gumroad_licenses": {
     "EF199907-A51A4EBA-BBA28120-BBDB4F12": "5573064206"
