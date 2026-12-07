@@ -62,11 +62,6 @@
       ],
       "messages": [
         {
-          "time": "2026-12-06 16:55",
-          "channel": "tg",
-          "text": "/start"
-        },
-        {
           "time": "2026-12-06 16:56",
           "channel": "tg",
           "text": "/activate"
@@ -310,6 +305,11 @@
           "time": "2026-12-07 21:05",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-07 21:06",
+          "channel": "tg",
+          "text": "/myplan"
         }
       ],
       "banned": false,
@@ -1431,11 +1431,6 @@
       ],
       "messages": [
         {
-          "time": "2026-12-06 16:55",
-          "channel": "tg",
-          "text": "/start"
-        },
-        {
           "time": "2026-12-06 16:56",
           "channel": "tg",
           "text": "/activate"
@@ -1679,6 +1674,11 @@
           "time": "2026-12-07 21:05",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-07 21:06",
+          "channel": "tg",
+          "text": "/myplan"
         }
       ],
       "banned": false,
