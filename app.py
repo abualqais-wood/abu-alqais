@@ -26,6 +26,11 @@ except ImportError:
     requests = None
 
 app = Flask(__name__)
+APP_VERSION = "final16-stock-size-buttons"
+
+@app.route("/version", methods=["GET"])
+def _app_version():
+    return APP_VERSION, 200
 
 # ============================ الإعدادات الأساسية وتأمين الأسرار ============================
 WORKSHOP_NAME = "النجار"
