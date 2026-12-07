@@ -345,11 +345,6 @@
       "referrals": [],
       "messages": [
         {
-          "time": "2026-12-06 16:14",
-          "channel": "tg",
-          "text": "[ملف/رسالة]"
-        },
-        {
           "time": "2026-12-06 16:45",
           "channel": "tg",
           "text": "/start"
@@ -593,6 +588,11 @@
           "time": "2026-12-07 18:27",
           "channel": "tg",
           "text": "[ملف/رسالة]"
+        },
+        {
+          "time": "2026-12-07 18:35",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false
@@ -1031,11 +1031,6 @@
       "referrals": [],
       "messages": [
         {
-          "time": "2026-12-06 16:14",
-          "channel": "tg",
-          "text": "[ملف/رسالة]"
-        },
-        {
           "time": "2026-12-06 16:45",
           "channel": "tg",
           "text": "/start"
@@ -1279,6 +1274,11 @@
           "time": "2026-12-07 18:27",
           "channel": "tg",
           "text": "[ملف/رسالة]"
+        },
+        {
+          "time": "2026-12-07 18:35",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false
