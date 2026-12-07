@@ -28,7 +28,7 @@ except ImportError:
 app = Flask(__name__)
 
 # ============================ الإعدادات الأساسية وتأمين الأسرار ============================
-WORKSHOP_NAME = "أبو القيس"
+WORKSHOP_NAME = "النجار"
 WORKSHOP_PHONE = "05466126354"
 IBAN_INFO = "TR00 0000 0000 0000 0000 0000 00"
 PRO_PRICE = "250 TL / شهرياً"
@@ -612,7 +612,7 @@ def build_cut_summary(groups):
 # ============================ قاموس اللغات ============================
 TR = {
     "ar": {
-        "dir": "rtl", "title": "أبو القيس - نظام النجارة المتكامل",
+        "dir": "rtl", "title": "النجار - نظام النجارة المتكامل",
         "sub": "نظام تقطيع الأخشاب والتسعير | هاتف: " + WORKSHOP_PHONE,
         "tab_cut": "📐 التقطيع والطلب", "tab_set": "⚙️ الأسعار والعملات", "tab_acc": "🔩 الإكسسوارات", "tab_tpl": "🧊 قوالب 3D", "tab_led": "♻️ المخزون (البقايا)", "tab_kar": "🎨 قارتيلا 75+75",
         "tab_admin": "👑 الإدارة",
@@ -712,7 +712,7 @@ TR = {
         "err_ocr_fail": "تعذر القراءة من OpenRouter"
     },
     "tr": {
-        "dir": "ltr", "title": "Abu Al-Qais - Kesim Optimizasyon",
+        "dir": "ltr", "title": "Al-Najjar - Kesim Optimizasyon",
         "sub": "Ahşap Kesim ve Maliyet Sistemi | Tel: " + WORKSHOP_PHONE,
         "tab_cut": "📐 Kesim & Sipariş", "tab_set": "⚙️ Fiyat & Döviz", "tab_acc": "🔩 Aksesuar", "tab_tpl": "🧊 3D Şablonlar", "tab_led": "♻️ Fire & Stok", "tab_kar": "🎨 Kartela 75+75",
         "tab_admin": "👑 Yönetim",
@@ -812,7 +812,7 @@ TR = {
         "err_ocr_fail": "OpenRouter'dan okunamadı"
     },
     "en": {
-        "dir": "ltr", "title": "Abu Al-Qais - Woodwork Pro",
+        "dir": "ltr", "title": "Al-Najjar - Woodwork Pro",
         "sub": "Cutting & Costing System | Tel: " + WORKSHOP_PHONE,
         "tab_cut": "📐 Cutting", "tab_set": "⚙️ Prices & Currency", "tab_acc": "🔩 Hardware", "tab_tpl": "🧊 3D Templates", "tab_led": "♻️ Offcuts", "tab_kar": "🎨 Kartela 75+75",
         "tab_admin": "👑 Admin",
@@ -1017,6 +1017,143 @@ def best_layout(pieces, sw, sh, kerf, rotate):
     results.sort(key=lambda r: r[0])
     return results[0][1], results[0][2]
 
+
+# ============================ التقطيع المشترك (ألواح مخصصة + زوائد + ألواح جديدة) ============================
+def _stock_bins(stock, kerf):
+    out = []
+    for st in stock:
+        for _ in range(int(st["qty"])):
+            b = MaxRectsBin(st["w"] + kerf, st["h"] + kerf)
+            b.kind = st.get("kind", "stock")
+            out.append(b)
+    return out
+
+def _pack_once(order, stock, sw, sh, kerf, rotate, s):
+    bins = _stock_bins(stock, kerf)
+    n_stock = len(bins)
+    for p in order:
+        pw, ph = p["l"] + kerf, p["w"] + kerf
+        rot_ok = rotate and not p.get("no_rot", False)
+        placed = False
+        for group in (range(0, n_stock), range(n_stock, len(bins))):
+            best = None
+            for i in group:
+                r = bins[i].find(pw, ph, s, rot_ok)
+                if r and (best is None or r[0] < best[1][0]):
+                    best = (bins[i], r)
+            if best:
+                b, r = best
+                b.place(p, r[1], r[2], r[3], r[4], r[5])
+                placed = True
+                break
+        if not placed:
+            b = MaxRectsBin(sw + kerf, sh + kerf)
+            b.kind = "new"
+            r = b.find(pw, ph, s, rot_ok)
+            if not r:
+                raise ValueError("إحدى القطع ما تدخل بأي لوح أو زائدة متوفرة، تأكد من المقاسات")
+            bins.append(b)
+            b.place(p, r[1], r[2], r[3], r[4], r[5])
+    used = [b for b in bins if b.items]
+    new_cnt = sum(1 for b in used if b.kind == "new")
+    area = sum((b.w - kerf) * (b.h - kerf) for b in used)
+    max_free = max((fw * fh for b in used for _, _, fw, fh in b.free), default=0)
+    return (new_cnt, area, -max_free), used
+
+def best_layout_multi(pieces, stock, sw, sh, kerf, rotate, tries=60):
+    """الأولوية: الزوائد والألواح المخصصة أولاً، ثم ألواح قياسية جديدة. الهدف: أقل ألواح جديدة ثم أقل مساحة مستهلكة."""
+    best = None
+    rng = random.Random(12345)
+    orders = []
+    for s in range(4):
+        orders.append((s, sorted(pieces, key=SORT_KEYS[s])))
+    for t in range(tries):
+        o = list(pieces)
+        rng.shuffle(o)
+        orders.append((t % 4, o))
+    last_err = None
+    for s, order in orders:
+        try:
+            key, used = _pack_once(order, stock, sw, sh, kerf, rotate, s)
+        except ValueError as e:
+            last_err = e
+            continue
+        if best is None or key < best[0]:
+            best = (key, used)
+    if best is None:
+        raise last_err or ValueError("تعذر التقطيع")
+    return best[1]
+
+def run_pack_and_reply(cid, sess, groups):
+    sw, sh, kerf = sess["sw"], sess["sh"], sess["kerf"]
+    stock = []
+    for x in sess.get("custom_sheets", []):
+        stock.append({"w": x["w"], "h": x["h"], "qty": x["qty"], "kind": "custom"})
+    for x in sess.get("offcuts", []):
+        stock.append({"w": x["w"], "h": x["h"], "qty": x["qty"], "kind": "offcut"})
+    pieces = [dict(g) for g in groups for _ in range(g["qty"])]
+    if stock:
+        bins = best_layout_multi(pieces, stock, sw, sh, kerf, sess["rot"])
+    else:
+        _, bins = best_layout(pieces, sw, sh, kerf, sess["rot"])
+        for b in bins:
+            b.kind = "new"
+    total = len(bins)
+    new_cnt = sum(1 for b in bins if getattr(b, "kind", "new") == "new")
+    area_all = sum((b.w - kerf) * (b.h - kerf) for b in bins)
+    used_area = sum(p["l"] * p["w"] for p in pieces)
+    waste_pct = (1 - used_area / float(area_all)) * 100 if area_all else 0.0
+    pvc_m = sum(p["le"] * p["l"] + p["we"] * p["w"] for p in pieces) / 1000.0
+    total_tl = ((new_cnt * (sess["p_sheet"] + sess["p_cut"])) + (pvc_m * sess["p_pvc"])) * (1 + sess["margin"] / 100.0)
+    cur = sess["curr"]
+    final_price = total_tl / 35.0 if cur == "USD" else (total_tl / 38.0 if cur == "EUR" else total_tl)
+    tg_send_msg(cid, build_cut_summary(groups))
+    if stock:
+        n_c = sum(1 for b in bins if b.kind == "custom")
+        n_o = sum(1 for b in bins if b.kind == "offcut")
+        tg_send_msg(cid, f"♻️ استُخدم: {n_o} زائدة، {n_c} لوح مخصص، و{new_cnt} لوح جديد {sw}×{sh}.\n"
+                         f"الهدر الكلي: {waste_pct:.1f}% (الهدر الصفر ما يتحقق دائماً، يعتمد على المقاسات).\n"
+                         f"التكلفة تحسب فقط على الألواح الجديدة.")
+    inv = render_invoice_b64(sess["mat"], sw, sh, len(pieces), new_cnt, waste_pct, pvc_m, 0, final_price, cur)
+    tg_send_b64_photo(cid, inv, caption=f"🧾 الفاتورة ({sess['mat']}) | ألواح جديدة: {new_cnt} | الهدر: {waste_pct:.1f}%")
+    labels = {"new": "", "custom": "[custom] ", "offcut": "[offcut] "}
+    names = {"new": "جديد", "custom": "مخصص", "offcut": "زائدة"}
+    for i, b in enumerate(bins):
+        rsw, rsh = b.w - kerf, b.h - kerf
+        sb, wp = render_sheet_b64(b, i + 1, total, rsw, rsh, kerf, labels.get(b.kind, ""))
+        tg_send_b64_photo(cid, sb, caption=f"📐 لوح {i + 1}/{total} ({names.get(b.kind, '')} {rsw}×{rsh}) هدر {wp:.1f}%")
+
+def parse_stock_lines(text_in):
+    items = []
+    for line in normalize_digits(text_in).splitlines():
+        tokens = [t for t in re.split(r"[\s,;*×x:=]+", line.strip()) if t]
+        if len(tokens) >= 2:
+            w, h = int(float(tokens[0])), int(float(tokens[1]))
+            qty = int(tokens[2]) if len(tokens) > 2 and tokens[2].isdigit() else 1
+            if w <= 0 or h <= 0 or qty <= 0 or qty > 500:
+                raise ValueError("مقاس أو عدد غير صالح: " + line.strip()[:40])
+            items.append({"w": w, "h": h, "qty": qty})
+    return items
+
+def stock_menu_markup(kind):
+    add_cb, clr_cb = ("stock_add_" + kind), ("stock_clear_" + kind)
+    kb = [[{"text": "➕ إضافة", "callback_data": add_cb},
+           {"text": "🗑 مسح الكل", "callback_data": clr_cb}],
+          [{"text": "🔙 رجوع", "callback_data": "back_main"}]]
+    return {"inline_keyboard": kb}
+
+def stock_menu_text(s, kind):
+    key = "custom_sheets" if kind == "custom" else "offcuts"
+    title = "📏 ألواح مخصصة" if kind == "custom" else "🧩 مخزن الزوائد"
+    lst = s.get(key, [])
+    if lst:
+        body = "\n".join(f"• {x['w']}×{x['h']} مم × {x['qty']}" for x in lst)
+        tot = sum(x["qty"] for x in lst)
+        body += f"\nالمجموع: {tot} قطعة"
+    else:
+        body = "فارغ حالياً."
+    return f"{title} (بالملم)\n{body}\n\nتُستعمل أولاً قبل الألواح الجديدة."
+
 # ============================ تحليل الحواف والصور ============================
 def parse_edges(tok):
     tok = tok.strip().lower()
@@ -1052,7 +1189,7 @@ def ocr_image_ai(img_bytes):
         "Authorization": f"Bearer {OPENROUTER_API_KEY}",
         "Content-Type": "application/json",
         "HTTP-Referer": "https://abu-alqais.onrender.com",
-        "X-Title": "Abu Al-Qais Woodwork"
+        "X-Title": "Al-Najjar Woodwork"
     }
 
     free_models = []
@@ -1120,7 +1257,7 @@ def to_b64(img):
     img.save(buf, format="PNG", optimize=True)
     return base64.b64encode(buf.getvalue()).decode("utf-8")
 
-def render_sheet_b64(b, idx, total, sw, sh, kerf):
+def render_sheet_b64(b, idx, total, sw, sh, kerf, tag=""):
     scale = min(1000.0 / sw, 750.0 / sh)
     margin, header = 30, 55
     sheet_w, sheet_h = int(sw * scale), int(sh * scale)
@@ -1128,7 +1265,7 @@ def render_sheet_b64(b, idx, total, sw, sh, kerf):
     d = ImageDraw.Draw(img)
     used = sum(p["l"] * p["w"] for p, *_ in b.items)
     waste = (1 - used / float(sw * sh)) * 100
-    d.text((margin, 15), f"Sheet {idx}/{total} | {sw}x{sh} mm | Waste {waste:.1f}%", font=get_font(18), fill=(20, 20, 20))
+    d.text((margin, 15), f"Sheet {idx}/{total} {tag}| {sw}x{sh} mm | Waste {waste:.1f}%", font=get_font(18), fill=(20, 20, 20))
     ox, oy = margin, header
     d.rectangle([ox, oy, ox + sheet_w, oy + sheet_h], fill=(235, 235, 235), outline=(0, 0, 0), width=2)
     for p, x, y, w, h, rot in b.items:
@@ -1146,7 +1283,7 @@ def render_sheet_b64(b, idx, total, sw, sh, kerf):
             d.text((x0 + 5, y0 + 5), f"#{p['gi']} ({aw}x{ah})", font=get_font(11), fill=(0, 0, 0))
     return to_b64(img), waste
 
-def render_invoice_b64(mat, sw, sh, pieces_cnt, sheets_cnt, waste_pct, pvc_m, acc_cost, final_price, curr, ws_name="ABU AL-QAIS WOODWORK", ws_phone=WORKSHOP_PHONE, inv_mode="workshop", cust_name="", deposit=0.0):
+def render_invoice_b64(mat, sw, sh, pieces_cnt, sheets_cnt, waste_pct, pvc_m, acc_cost, final_price, curr, ws_name="AL-NAJJAR WOODWORK", ws_phone=WORKSHOP_PHONE, inv_mode="workshop", cust_name="", deposit=0.0):
     W, H = 750, 610
     img = Image.new("RGB", (W, H), (255, 255, 255))
     d = ImageDraw.Draw(img)
@@ -2457,7 +2594,8 @@ def get_session(chat_id):
     if cid not in BOT_SESSIONS:
         BOT_SESSIONS[cid] = {
             "sw": 2800, "sh": 2100, "kerf": 4, "mat": "MDF 18mm",
-            "curr": "TL", "rot": True, "p_sheet": 650, "p_pvc": 15, "p_cut": 100, "margin": 20
+            "curr": "TL", "rot": True, "p_sheet": 650, "p_pvc": 15, "p_cut": 100, "margin": 20,
+            "custom_sheets": [], "offcuts": [], "await": ""
         }
     return BOT_SESSIONS[cid]
 
@@ -2672,6 +2810,8 @@ def main_menu_markup(s, host_url=""):
          {"text": f"🔄 التدوير: {rot_txt}", "callback_data": "toggle_rot"}],
         [{"text": f"🪚 المنشار: {s['kerf']} مم", "callback_data": "toggle_kerf"},
          {"text": "💎 الاشتراكات", "callback_data": "menu_subs"}],
+        [{"text": f"📏 ألواح مخصصة ({sum(x['qty'] for x in s.get('custom_sheets', []))})", "callback_data": "menu_custom"},
+         {"text": f"🧩 الزوائد ({sum(x['qty'] for x in s.get('offcuts', []))})", "callback_data": "menu_offcuts"}],
         [{"text": "⚙️ المزيد", "callback_data": "menu_more"}],
     ]
     return {"inline_keyboard": kb}
@@ -2882,6 +3022,17 @@ def telegram_webhook():
             k_order = [3, 4, 5]
             s["kerf"] = k_order[(k_order.index(s["kerf"]) + 1) % len(k_order)] if s["kerf"] in k_order else 4
             tg_edit_msg(chat_id, msg_id, "⚙️ إعدادات التقطيع الحالية:", main_menu_markup(s, host_url))
+        elif data in ("menu_custom", "menu_offcuts"):
+            kind = "custom" if data == "menu_custom" else "offcuts"
+            s["await"] = ""
+            tg_edit_msg(chat_id, msg_id, stock_menu_text(s, "custom" if kind == "custom" else "offcuts"), stock_menu_markup("custom" if kind == "custom" else "offcuts"))
+        elif data in ("stock_add_custom", "stock_add_offcuts"):
+            s["await"] = "custom" if data.endswith("custom") else "offcuts"
+            tg_send_msg(chat_id, "أرسل المقاسات بالملم، سطر لكل مقاس: الطول العرض العدد\nمثال:\n2800 2100 1\n600 400 5\n350 250 10\n(أرسل /menu للإلغاء)")
+        elif data in ("stock_clear_custom", "stock_clear_offcuts"):
+            k = "custom_sheets" if data.endswith("custom") else "offcuts"
+            s[k] = []
+            tg_edit_msg(chat_id, msg_id, stock_menu_text(s, "custom" if k == "custom_sheets" else "offcuts"), stock_menu_markup("custom" if k == "custom_sheets" else "offcuts"))
         elif data == "get_apk":
             send_apk(chat_id)
         elif data == "menu_more":
@@ -2989,6 +3140,7 @@ def telegram_webhook():
         return "OK", 200
 
     if text in ("/menu",):
+        s["await"] = ""
         tg_send_msg(chat_id, "⚙️ إعدادات التقطيع الحالية:", main_menu_markup(s, host_url))
         return "OK", 200
 
@@ -3304,21 +3456,7 @@ def telegram_webhook():
                             grps.append({"l": l, "w": w, "qty": qty, "le": le, "we": we, "gi": len(grps) + 1})
                     if not grps:
                         raise ValueError("لم أتمكن من استخراج مقاسات واضحة من الصورة.")
-                    sw_b, sh_b, kerf_b = sess["sw"], sess["sh"], sess["kerf"]
-                    pcs = [dict(g) for g in grps for _ in range(g["qty"])]
-                    _, bns = best_layout(pcs, sw_b, sh_b, kerf_b, sess["rot"])
-                    t_sh = len(bns)
-                    w_pct_tot = (1 - sum(p["l"] * p["w"] for p in pcs) / float(t_sh * sw_b * sh_b)) * 100
-                    pvc_m_b = sum(p["le"] * p["l"] + p["we"] * p["w"] for p in pcs) / 1000.0
-                    tot_tl = ((t_sh * (sess["p_sheet"] + sess["p_cut"])) + (pvc_m_b * sess["p_pvc"])) * (1 + sess["margin"] / 100.0)
-                    cur_b = sess["curr"]
-                    f_pr = tot_tl / 35.0 if cur_b == "USD" else (tot_tl / 38.0 if cur_b == "EUR" else tot_tl)
-                    tg_send_msg(cid, build_cut_summary(grps))
-                    inv_b = render_invoice_b64(sess["mat"], sw_b, sh_b, len(pcs), t_sh, w_pct_tot, pvc_m_b, 0, f_pr, cur_b)
-                    tg_send_b64_photo(cid, inv_b, caption=f"🧾 الفاتورة ({sess['mat']}) | الألواح: {t_sh} | الهدر: {w_pct_tot:.1f}%")
-                    for idx_b, bn in enumerate(bns):
-                        sb, wp = render_sheet_b64(bn, idx_b + 1, t_sh, sw_b, sh_b, kerf_b)
-                        tg_send_b64_photo(cid, sb, caption=f"📐 لوح {idx_b + 1}/{t_sh} (هدر {wp:.1f}%)")
+                    run_pack_and_reply(cid, sess, grps)
                 except Exception as ex:
                     tg_send_msg(cid, f"❌ خطأ: {ex}")
             threading.Thread(target=process_photo_bg, args=(chat_id, file_id, dict(s)), daemon=True).start()
@@ -3326,6 +3464,23 @@ def telegram_webhook():
 
         pieces_text = text if text else ""
         if not pieces_text:
+            return "OK", 200
+
+        if s.get("await") in ("custom", "offcuts") and not text.startswith("/"):
+            kind = s["await"]
+            items = parse_stock_lines(pieces_text)
+            if not items:
+                raise ValueError("ما فهمت المقاسات. الصيغة: الطول العرض العدد")
+            key = "custom_sheets" if kind == "custom" else "offcuts"
+            for it in items:
+                for ex in s[key]:
+                    if ex["w"] == it["w"] and ex["h"] == it["h"]:
+                        ex["qty"] += it["qty"]
+                        break
+                else:
+                    s[key].append(it)
+            s["await"] = ""
+            tg_send_msg(chat_id, "✅ انضافت.\n\n" + stock_menu_text(s, kind), stock_menu_markup(kind))
             return "OK", 200
 
         groups = []
@@ -3340,24 +3495,7 @@ def telegram_webhook():
         if not groups:
             raise ValueError("لم أتمكن من فهم المقاسات. أرسلها بشكل: الطول العرض العدد الحواف")
 
-        sw, sh, kerf = s["sw"], s["sh"], s["kerf"]
-        pieces = [dict(g) for g in groups for _ in range(g["qty"])]
-        _, bins = best_layout(pieces, sw, sh, kerf, s["rot"])
-        total_sheets = len(bins)
-        waste_pct = (1 - sum(p["l"] * p["w"] for p in pieces) / float(total_sheets * sw * sh)) * 100
-        pvc_m = sum(p["le"] * p["l"] + p["we"] * p["w"] for p in pieces) / 1000.0
-        total_tl = ((total_sheets * (s["p_sheet"] + s["p_cut"])) + (pvc_m * s["p_pvc"])) * (1 + s["margin"] / 100.0)
-
-        curr = s["curr"]
-        final_price = total_tl / 35.0 if curr == "USD" else (total_tl / 38.0 if curr == "EUR" else total_tl)
-
-        tg_send_msg(chat_id, build_cut_summary(groups))
-        inv_b64 = render_invoice_b64(s["mat"], sw, sh, len(pieces), total_sheets, waste_pct, pvc_m, 0, final_price, curr)
-        tg_send_b64_photo(chat_id, inv_b64, caption=f"🧾 الفاتورة ({s['mat']}) | الألواح: {total_sheets} | الهدر: {waste_pct:.1f}%")
-
-        for i, b in enumerate(bins):
-            s_b64, w_pct = render_sheet_b64(b, i + 1, total_sheets, sw, sh, kerf)
-            tg_send_b64_photo(chat_id, s_b64, caption=f"📐 لوح {i + 1}/{total_sheets} (هدر {w_pct:.1f}%)")
+        run_pack_and_reply(chat_id, s, groups)
 
     except Exception as e:
         tg_send_msg(chat_id, f"❌ خطأ: {e}")
