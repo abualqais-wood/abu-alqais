@@ -352,11 +352,6 @@
         {
           "time": "2026-12-06 15:43",
           "channel": "tg",
-          "text": "/start"
-        },
-        {
-          "time": "2026-12-06 15:43",
-          "channel": "tg",
           "text": "/users"
         },
         {
@@ -588,6 +583,11 @@
           "time": "2026-12-07 06:00",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-07 06:02",
+          "channel": "tg",
+          "text": "https://abu-alqais.onrender.com/?ref=REFJV0EY2"
         }
       ],
       "banned": false
@@ -1019,11 +1019,6 @@
         {
           "time": "2026-12-06 15:43",
           "channel": "tg",
-          "text": "/start"
-        },
-        {
-          "time": "2026-12-06 15:43",
-          "channel": "tg",
           "text": "/users"
         },
         {
@@ -1255,6 +1250,11 @@
           "time": "2026-12-07 06:00",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-07 06:02",
+          "channel": "tg",
+          "text": "https://abu-alqais.onrender.com/?ref=REFJV0EY2"
         }
       ],
       "banned": false
