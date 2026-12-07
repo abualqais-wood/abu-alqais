@@ -1084,7 +1084,76 @@ def best_layout_multi(pieces, stock, sw, sh, kerf, rotate, tries=60):
         raise last_err or ValueError("تعذر التقطيع")
     return best[1]
 
+def _pack_stock_only(order, stock, kerf, rotate, s):
+    bins = _stock_bins(stock, kerf)
+    unplaced = []
+    for p in order:
+        pw, ph = p["l"] + kerf, p["w"] + kerf
+        rot_ok = rotate and not p.get("no_rot", False)
+        best = None
+        for b in bins:
+            r = b.find(pw, ph, s, rot_ok)
+            if r and (best is None or r[0] < best[1][0]):
+                best = (b, r)
+        if best:
+            b, r = best
+            b.place(p, r[1], r[2], r[3], r[4], r[5])
+        else:
+            unplaced.append(p)
+    used = [b for b in bins if b.items]
+    return (len(unplaced), len(used)), used, unplaced
+
+def best_layout_stock_only(pieces, stock, kerf, rotate, tries=80):
+    best = None
+    rng = random.Random(12345)
+    orders = [(s, sorted(pieces, key=SORT_KEYS[s])) for s in range(4)]
+    for t in range(tries):
+        o = list(pieces)
+        rng.shuffle(o)
+        orders.append((t % 4, o))
+    for s, order in orders:
+        key, used, unplaced = _pack_stock_only(order, stock, kerf, rotate, s)
+        key = (sum(p["l"] * p["w"] for p in unplaced), key[1])
+        if best is None or key < best[0]:
+            best = (key, used, unplaced)
+    return best[1], best[2]
+
+def run_stock_only_and_reply(cid, sess, groups):
+    kerf = sess["kerf"]
+    stock = [{"w": x["w"], "h": x["h"], "qty": x["qty"], "kind": "offcut"}
+             for x in list(sess.get("offcuts", [])) + list(sess.get("custom_sheets", []))]
+    pieces = [dict(g) for g in groups for _ in range(g["qty"])]
+    bins, unplaced = best_layout_stock_only(pieces, stock, kerf, sess["rot"])
+    tg_send_msg(cid, build_cut_summary(groups))
+    n_pieces = len(pieces)
+    ok = n_pieces - len(unplaced)
+    area_all = sum((b.w - kerf) * (b.h - kerf) for b in bins)
+    used_area = sum(p["l"] * p["w"] for p in pieces if p not in unplaced)
+    waste_pct = (1 - used_area / float(area_all)) * 100 if area_all else 0.0
+    tg_send_msg(cid, f"📦 وضع مخزني فقط (بدون ألواح جديدة)\n"
+                     f"✅ تم توزيع {ok} من {n_pieces} قطعة على {len(bins)} من قطعك المسجلة.\n"
+                     f"الهدر في القطع المستخدمة: {waste_pct:.1f}%")
+    if unplaced:
+        cnt = {}
+        for p in unplaced:
+            k = (p["l"], p["w"])
+            cnt[k] = cnt.get(k, 0) + 1
+        lines = "\n".join(f"• {l}×{w} مم × {c}" for (l, w), c in sorted(cnt.items(), reverse=True))
+        tg_send_msg(cid, f"⚠️ {len(unplaced)} قطعة ما تدخل في المخزون المسجل:\n{lines}\n\n"
+                         f"أضف قطعة أكبر أو أكثر من الزوائد، أو أطفئ وضع \"مخزني فقط\" من القائمة الرئيسية ليفتح ألواح جديدة.")
+    else:
+        tg_send_msg(cid, "✅ كل القطع دخلت في مخزونك.")
+    total = len(bins)
+    for i, b in enumerate(bins):
+        rsw, rsh = b.w - kerf, b.h - kerf
+        sb, wp = render_sheet_b64(b, i + 1, total, rsw, rsh, kerf, "[stock] ")
+        tg_send_b64_photo(cid, sb, caption=f"📐 قطعة {i + 1}/{total} ({rsw}×{rsh}) هدر {wp:.1f}%")
+
 def run_pack_and_reply(cid, sess, groups):
+    if sess.get("stock_only"):
+        if not (sess.get("offcuts") or sess.get("custom_sheets")):
+            raise ValueError("وضع مخزني فقط شغال لكن ما سجلت أي قطع. أضف قطعك من زر 🧩 الزوائد، أو أطفئ الوضع من القائمة الرئيسية.")
+        return run_stock_only_and_reply(cid, sess, groups)
     sw, sh, kerf = sess["sw"], sess["sh"], sess["kerf"]
     stock = []
     for x in sess.get("custom_sheets", []):
@@ -2812,6 +2881,7 @@ def main_menu_markup(s, host_url=""):
          {"text": "💎 الاشتراكات", "callback_data": "menu_subs"}],
         [{"text": f"📏 ألواح مخصصة ({sum(x['qty'] for x in s.get('custom_sheets', []))})", "callback_data": "menu_custom"},
          {"text": f"🧩 الزوائد ({sum(x['qty'] for x in s.get('offcuts', []))})", "callback_data": "menu_offcuts"}],
+        [{"text": "📦 مخزني فقط: " + ("✅ شغال" if s.get("stock_only") else "❌ مطفي"), "callback_data": "toggle_stock_only"}],
         [{"text": "⚙️ المزيد", "callback_data": "menu_more"}],
     ]
     return {"inline_keyboard": kb}
@@ -2991,10 +3061,14 @@ def telegram_webhook():
             kb = {"inline_keyboard": [
                 [{"text": "2800 × 2100", "callback_data": "set_sheet_2800_2100"},
                  {"text": "2440 × 1220", "callback_data": "set_sheet_2440_1220"}],
-                [{"text": "3660 × 1830", "callback_data": "set_sheet_3660_1830"},
-                 {"text": "🔙 رجوع", "callback_data": "back_main"}]
+                [{"text": "3660 × 1830", "callback_data": "set_sheet_3660_1830"}],
+                [{"text": "✏️ مقاس آخر", "callback_data": "set_sheet_other"}],
+                [{"text": "🔙 رجوع", "callback_data": "back_main"}]
             ]}
             tg_edit_msg(chat_id, msg_id, "📐 اختر مقاس اللوح القياسي:", kb)
+        elif data == "set_sheet_other":
+            s["await"] = "sheet_size"
+            tg_edit_msg(chat_id, msg_id, "✏️ اكتب مقاس اللوح بالملم: الطول العرض\nمثال: 2750 1830", {"inline_keyboard": [[{"text": "🔙 رجوع", "callback_data": "menu_sheet"}]]})
         elif data.startswith("set_sheet_"):
             _, _, sw_s, sh_s = data.split("_")
             s["sw"], s["sh"] = int(sw_s), int(sh_s)
@@ -3015,6 +3089,11 @@ def telegram_webhook():
             order = ["TL", "USD", "EUR"]
             s["curr"] = order[(order.index(s["curr"]) + 1) % len(order)]
             tg_edit_msg(chat_id, msg_id, "⚙️ إعدادات التقطيع الحالية:", main_menu_markup(s, host_url))
+        elif data == "toggle_stock_only":
+            s["stock_only"] = not s.get("stock_only", False)
+            tg_edit_msg(chat_id, msg_id, "⚙️ إعدادات التقطيع الحالية:", main_menu_markup(s, host_url))
+            if s["stock_only"]:
+                tg_send_msg(chat_id, "📦 وضع مخزني فقط شغال: سجّل قطعك من زر 🧩 الزوائد (➕ إضافة، قطعة ورا قطعة: الطول العرض). بعدها أرسل المقاسات المطلوبة وبيقطّعها على قطعك فقط بدون ألواح جديدة.")
         elif data == "toggle_rot":
             s["rot"] = not s["rot"]
             tg_edit_msg(chat_id, msg_id, "⚙️ إعدادات التقطيع الحالية:", main_menu_markup(s, host_url))
@@ -3464,6 +3543,16 @@ def telegram_webhook():
 
         pieces_text = text if text else ""
         if not pieces_text:
+            return "OK", 200
+
+        if s.get("await") == "sheet_size" and not text.startswith("/"):
+            nums = re.findall(r"\d+(?:\.\d+)?", normalize_digits(pieces_text))
+            if len(nums) < 2 or not (100 <= float(nums[0]) <= 10000 and 100 <= float(nums[1]) <= 10000):
+                tg_send_msg(chat_id, "ما فهمت المقاس. اكتب الطول والعرض بالملم، مثال: 2750 1830")
+                return "OK", 200
+            s["sw"], s["sh"] = int(float(nums[0])), int(float(nums[1]))
+            s["await"] = ""
+            tg_send_msg(chat_id, f"✅ تم تحديد اللوح {s['sw']}×{s['sh']} ملم.\n\n⚙️ إعدادات التقطيع الحالية:", main_menu_markup(s, host_url))
             return "OK", 200
 
         if s.get("await") in ("custom", "offcuts") and not text.startswith("/"):
