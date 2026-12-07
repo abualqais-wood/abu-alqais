@@ -375,11 +375,6 @@
       "referrals": [],
       "messages": [
         {
-          "time": "2026-12-06 19:57",
-          "channel": "tg",
-          "text": "/admin"
-        },
-        {
           "time": "2026-12-06 19:58",
           "channel": "tg",
           "text": "/revoke  5573064206"
@@ -621,6 +616,11 @@
         },
         {
           "time": "2026-12-07 20:43",
+          "channel": "tg",
+          "text": "/start"
+        },
+        {
+          "time": "2026-12-07 20:52",
           "channel": "tg",
           "text": "/start"
         }
@@ -1080,11 +1080,6 @@
       "referrals": [],
       "messages": [
         {
-          "time": "2026-12-06 19:57",
-          "channel": "tg",
-          "text": "/admin"
-        },
-        {
           "time": "2026-12-06 19:58",
           "channel": "tg",
           "text": "/revoke  5573064206"
@@ -1326,6 +1321,11 @@
         },
         {
           "time": "2026-12-07 20:43",
+          "channel": "tg",
+          "text": "/start"
+        },
+        {
+          "time": "2026-12-07 20:52",
           "channel": "tg",
           "text": "/start"
         }
