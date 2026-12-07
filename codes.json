@@ -345,11 +345,6 @@
       "referrals": [],
       "messages": [
         {
-          "time": "2026-12-06 16:59",
-          "channel": "tg",
-          "text": "/usrs"
-        },
-        {
           "time": "2026-12-06 17:00",
           "channel": "tg",
           "text": "/users"
@@ -591,6 +586,11 @@
         },
         {
           "time": "2026-12-07 18:41",
+          "channel": "tg",
+          "text": "/start"
+        },
+        {
+          "time": "2026-12-07 18:45",
           "channel": "tg",
           "text": "/start"
         }
@@ -1031,11 +1031,6 @@
       "referrals": [],
       "messages": [
         {
-          "time": "2026-12-06 16:59",
-          "channel": "tg",
-          "text": "/usrs"
-        },
-        {
           "time": "2026-12-06 17:00",
           "channel": "tg",
           "text": "/users"
@@ -1277,6 +1272,11 @@
         },
         {
           "time": "2026-12-07 18:41",
+          "channel": "tg",
+          "text": "/start"
+        },
+        {
+          "time": "2026-12-07 18:45",
           "channel": "tg",
           "text": "/start"
         }
