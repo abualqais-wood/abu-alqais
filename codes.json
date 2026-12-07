@@ -350,11 +350,6 @@
           "text": "/users"
         },
         {
-          "time": "2026-12-06 17:03",
-          "channel": "tg",
-          "text": "/users"
-        },
-        {
           "time": "2026-12-06 17:04",
           "channel": "tg",
           "text": "[ملف/رسالة]"
@@ -591,6 +586,11 @@
         },
         {
           "time": "2026-12-07 18:51",
+          "channel": "tg",
+          "text": "/start"
+        },
+        {
+          "time": "2026-12-07 18:56",
           "channel": "tg",
           "text": "/start"
         }
@@ -1036,11 +1036,6 @@
           "text": "/users"
         },
         {
-          "time": "2026-12-06 17:03",
-          "channel": "tg",
-          "text": "/users"
-        },
-        {
           "time": "2026-12-06 17:04",
           "channel": "tg",
           "text": "[ملف/رسالة]"
@@ -1277,6 +1272,11 @@
         },
         {
           "time": "2026-12-07 18:51",
+          "channel": "tg",
+          "text": "/start"
+        },
+        {
+          "time": "2026-12-07 18:56",
           "channel": "tg",
           "text": "/start"
         }
