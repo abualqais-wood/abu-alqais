@@ -290,6 +290,11 @@
           "time": "2026-12-07 20:59",
           "channel": "tg",
           "text": "280×122"
+        },
+        {
+          "time": "2026-12-07 20:59",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false,
@@ -1639,6 +1644,11 @@
           "time": "2026-12-07 20:59",
           "channel": "tg",
           "text": "280×122"
+        },
+        {
+          "time": "2026-12-07 20:59",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false,
