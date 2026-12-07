@@ -46,7 +46,7 @@
   "tg_users": {
     "5573064206": {
       "trial_used": true,
-      "pro_until": 1799355942,
+      "pro_until": 0,
       "name": "🌙",
       "id": "5573064206",
       "ip": "-",
@@ -313,11 +313,10 @@
         }
       ],
       "banned": false,
-      "gumroad_license": "EF199907-A51A4EBA-BBA28120-BBDB4F12",
-      "gumroad_product_id": "_N0oj_DjiZ8aIVR-DMsRKg==",
-      "gumroad_sale_id": "bug_suDBI5sJ4rIA3xQR-A==",
-      "gumroad_sub_id": "tB5WS55D0tMBaiKsUyP9eA==",
-      "gumroad_email": "asmaeeel10@gmail.com"
+      "gumroad_email": "asmaeeel10@gmail.com",
+      "revoked_licenses": [
+        "EF199907-A51A4EBA-BBA28120-BBDB4F12"
+      ]
     },
     "340417520": {
       "trial_used": true,
@@ -1415,7 +1414,7 @@
     },
     "5573064206": {
       "trial_used": true,
-      "pro_until": 1799355942,
+      "pro_until": 0,
       "name": "🌙",
       "id": "5573064206",
       "ip": "-",
@@ -1682,11 +1681,10 @@
         }
       ],
       "banned": false,
-      "gumroad_license": "EF199907-A51A4EBA-BBA28120-BBDB4F12",
-      "gumroad_product_id": "_N0oj_DjiZ8aIVR-DMsRKg==",
-      "gumroad_sale_id": "bug_suDBI5sJ4rIA3xQR-A==",
-      "gumroad_sub_id": "tB5WS55D0tMBaiKsUyP9eA==",
-      "gumroad_email": "asmaeeel10@gmail.com"
+      "gumroad_email": "asmaeeel10@gmail.com",
+      "revoked_licenses": [
+        "EF199907-A51A4EBA-BBA28120-BBDB4F12"
+      ]
     },
     "web_45.162.230.68": {
       "id": "web_45.162.230.68",
