@@ -424,11 +424,6 @@
       "referrals": [],
       "messages": [
         {
-          "time": "2026-12-07 06:02",
-          "channel": "tg",
-          "text": "https://abu-alqais.onrender.com/?ref=REFJV0EY2"
-        },
-        {
           "time": "2026-12-07 08:56",
           "channel": "tg",
           "text": "[صورة]"
@@ -672,6 +667,11 @@
           "time": "2026-12-08 20:52",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-08 20:52",
+          "channel": "tg",
+          "text": "/newcode"
         }
       ],
       "banned": false
@@ -1129,11 +1129,6 @@
       "referrals": [],
       "messages": [
         {
-          "time": "2026-12-07 06:02",
-          "channel": "tg",
-          "text": "https://abu-alqais.onrender.com/?ref=REFJV0EY2"
-        },
-        {
           "time": "2026-12-07 08:56",
           "channel": "tg",
           "text": "[صورة]"
@@ -1377,6 +1372,11 @@
           "time": "2026-12-08 20:52",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-08 20:52",
+          "channel": "tg",
+          "text": "/newcode"
         }
       ],
       "banned": false
