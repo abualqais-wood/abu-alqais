@@ -26,7 +26,7 @@ except ImportError:
     requests = None
 
 app = Flask(__name__)
-APP_VERSION = "final18-revoke-kills-license"
+APP_VERSION = "final21-pro-ultra-only"
 
 @app.route("/version", methods=["GET"])
 def _app_version():
@@ -35,12 +35,16 @@ def _app_version():
 # ============================ الإعدادات الأساسية وتأمين الأسرار ============================
 WORKSHOP_NAME = "النجار"
 WORKSHOP_PHONE = "05466126354"
-IBAN_INFO = "TR00 0000 0000 0000 0000 0000 00"
-PRO_PRICE = "250 TL / شهرياً"
+def _tier_price_label(tier):
+    return {"pro": GUMROAD_PRO_PRICE_LABEL, "ultra": GUMROAD_ULTRA_PRICE_LABEL}.get(tier, "")
+
+def _tier_url(tier):
+    return {"pro": GUMROAD_PRO_URL, "ultra": GUMROAD_ULTRA_URL}.get(tier, "")
+
 TIERS = {
     "pro": {"name": "Pro (برو)", "price": "250 TL / شهرياً", "desc": "تقطيع الألواح + الفاتورة + قراءة الصور AI + القوالب الجاهزة"},
     "promax": {"name": "Pro Max (برو ماكس)", "price": "450 TL / شهرياً", "desc": "كل ميزات Pro + اسم الورشة + دفتر الورشة والمخزون + رابط عامل المنشار + واتساب"},
-    "ultra": {"name": "Ultra (أولترا)", "price": "750 TL / شهرياً", "desc": "كل ميزات Pro Max + تصدير CNC CSV + قارتيلا 75+75 + PDF + ملصقات Etiket"}
+    "ultra": {"name": "Ultra (أولترا)", "price": "750 TL / شهرياً", "desc": "كل ميزات Pro + اسم الورشة + دفتر الورشة والمخزون + رابط عامل المنشار + واتساب + تصدير CNC CSV + قارتيلا 75+75 + PDF + ملصقات Etiket"}
 }
 
 ADMIN_UNLOCK_CODE = os.getenv("ADMIN_UNLOCK_CODE", "").strip()
@@ -49,6 +53,16 @@ TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()
 GITHUB_REPO = os.getenv("GITHUB_REPO", "").strip()
 ADMIN_CHAT_ID = os.getenv("ADMIN_CHAT_ID", "").strip()
+
+# ===== حساب صاحب التطبيق: مفتوح دائماً (بدون تجربة ولا اشتراك ولا حدود) =====
+# الأرقام (معرّفات تليجرام) تُضاف عبر متغير البيئة OWNER_CHAT_IDS مفصولة بفاصلة، ومعرّف الأدمن ADMIN_CHAT_ID يُحسب صاحباً دائماً.
+OWNER_CHAT_IDS = {x.strip() for x in os.getenv("OWNER_CHAT_IDS", "").replace(";", ",").split(",") if x.strip()}
+OWNER_CHAT_IDS.add("243552993")
+if ADMIN_CHAT_ID:
+    OWNER_CHAT_IDS.add(ADMIN_CHAT_ID)
+
+def is_owner_id(uid) -> bool:
+    return str(uid).strip() in OWNER_CHAT_IDS
 
 # ============================ إعدادات Gumroad (اشتراك شهري بالبطاقة) ============================
 # معرفات المنتجات من صفحة محتوى المنتج في Gumroad (كتلة License key). لا تُكتب أسرار هنا، فقط متغيرات بيئة.
@@ -394,7 +408,7 @@ def build_myplan_text(uid_str, is_admin=False):
         lines.append("🔒 انتهت فترة التجربة ولا يوجد اشتراك فعّال.")
         for _label, _url in gumroad_subscribe_links():
             lines.append(f"💳 {_label}: {_url}")
-        lines.append("لتفعيل كود أو مفتاح أرسل: /activate الكود")
+        lines.append("لتفعيل مفتاح الترخيص أرسل: /activate المفتاح")
     ref_line = f"🎁 دعواتك: {info['referrals']}/{REFERRAL_TARGET}"
     if info["bonus_days"]:
         ref_line += f" | مكافأة الدعوات المكتسبة: {info['bonus_days']} أيام"
@@ -701,10 +715,8 @@ TR = {
         "etiket_btn": "🏷️ صفحة ملصقات (Etiket)",
         "tier_pro": "🔹 باقة Pro — 250 TL / شهرياً",
         "tier_pro_d": "تقطيع الألواح + الفاتورة + قراءة الصور AI + القوالب الجاهزة",
-        "tier_max": "🔸 باقة Pro Max — 450 TL / شهرياً",
-        "tier_max_d": "كل ميزات Pro + اسم الورشة + دفتر الورشة والمخزون + رابط عامل المنشار + واتساب",
         "tier_ult": "👑 باقة Ultra — 750 TL / شهرياً",
-        "tier_ult_d": "كل ميزات Pro Max + تصدير CNC CSV + قارتيلا 75+75 + PDF + ملصقات Etiket",
+        "tier_ult_d": "كل ميزات Pro + اسم الورشة + دفتر الورشة والمخزون + رابط عامل المنشار + واتساب + تصدير CNC CSV + قارتيلا 75+75 + PDF + ملصقات Etiket",
         "js_enter_lw": "أدخل الطول والعرض",
         "js_conn_err": "❌ خطأ في الاتصال بالسيرفر",
         "js_picked": "تم اختيار:",
@@ -801,10 +813,8 @@ TR = {
         "etiket_btn": "🏷️ Etiket Sayfası (Etiket)",
         "tier_pro": "🔹 Pro Paket — 250 TL / Aylık",
         "tier_pro_d": "Plaka Kesim + Fatura + Yapay Zeka Fotoğraf Okuma + Hazır Şablonlar",
-        "tier_max": "🔸 Pro Max Paket — 450 TL / Aylık",
-        "tier_max_d": "Tüm Pro özellikleri + Atölye Adı + Defter & Fire + Kesimci Linki + WhatsApp",
         "tier_ult": "👑 Ultra Paket — 750 TL / Aylık",
-        "tier_ult_d": "Tüm Pro Max özellikleri + CNC CSV + 75+75 Kartela + PDF + Etiket",
+        "tier_ult_d": "Tüm Pro özellikleri + Atölye Adı + Defter & Fire + Kesimci Linki + WhatsApp + CNC CSV + 75+75 Kartela + PDF + Etiket",
         "js_enter_lw": "Boy ve en giriniz",
         "js_conn_err": "❌ Sunucu bağlantı hatası",
         "js_picked": "Seçildi:",
@@ -901,10 +911,8 @@ TR = {
         "etiket_btn": "🏷️ Labels Page (Etiket)",
         "tier_pro": "🔹 Pro Plan — 250 TL / Month",
         "tier_pro_d": "Sheet Cutting + Invoice + AI Photo Reading + 3D Templates",
-        "tier_max": "🔸 Pro Max Plan — 450 TL / Month",
-        "tier_max_d": "All Pro features + Workshop Name + Ledger & Offcuts + Saw Link + WhatsApp",
         "tier_ult": "👑 Ultra Plan — 750 TL / Month",
-        "tier_ult_d": "All Pro Max features + CNC CSV + 75+75 Kartela + PDF + Etiket Labels",
+        "tier_ult_d": "All Pro features + Workshop Name + Ledger & Offcuts + Saw Link + WhatsApp + CNC CSV + 75+75 Kartela + PDF + Etiket Labels",
         "js_enter_lw": "Enter length and width",
         "js_conn_err": "❌ Server connection error",
         "js_picked": "Selected:",
@@ -930,6 +938,21 @@ TR = {
         "err_ocr_fail": "Could not read from OpenRouter"
     }
 }
+
+# ===== توحيد الباقات والأسعار (الموقع + البوت + التطبيق) من مصدر واحد: روابط وأسعار الدفع بالبطاقة =====
+_NA = {"ar": "غير متاح حالياً", "tr": "Şu an yok", "en": "Currently unavailable"}
+_PRICE_WORD = {"ar": lambda x: x, "tr": lambda x: x.replace("شهرياً", "/ Aylık"), "en": lambda x: x.replace("شهرياً", "/ Month")}
+for _lg in ("ar", "tr", "en"):
+    for _tk, _tt in (("tier_pro", "pro"), ("tier_ult", "ultra")):
+        _lbl = _tier_price_label(_tt)
+        _lbl = _PRICE_WORD[_lg](_lbl) if _lbl else ""
+        _old = TR[_lg][_tk]
+        TR[_lg][_tk] = re.sub(r" — .*$", " — " + (_lbl if _lbl and _tier_url(_tt) else _NA[_lg]), _old)
+for _tt in ("pro", "ultra"):
+    TIERS[_tt]["price"] = _tier_price_label(_tt)
+TR["ar"].update({"pay_buy": "💳 ادفع بالبطاقة", "pay_key_hint": "بعد الدفع يصلك مفتاح الترخيص في إيميل الإيصال. أدخله هنا للتفعيل:", "pay_ph": "مفتاح الترخيص...", "pay_btn": "🔓 تفعيل الاشتراك"})
+TR["tr"].update({"pay_buy": "💳 Kartla öde", "pay_key_hint": "Ödemeden sonra lisans anahtarı makbuz e-postanıza gelir. Etkinleştirmek için buraya girin:", "pay_ph": "Lisans anahtarı...", "pay_btn": "🔓 Aktifleştir"})
+TR["en"].update({"pay_buy": "💳 Pay by card", "pay_key_hint": "After paying, your license key arrives in the receipt email. Enter it here to activate:", "pay_ph": "License key...", "pay_btn": "🔓 Activate"})
 
 ERR_MAP = {
     "أدخل مقاساً واحداً على الأقل": "err_no_pieces",
@@ -1770,14 +1793,14 @@ HTML_TEMPLATE = """
             <div style="background:#fff; color:#111827; padding:10px; border-radius:8px; border:1px solid #cbd5e1;">
                 <b>{{ t['tier_pro'] }}</b><br><span style="font-size:12px; color:#475569;">{{ t['tier_pro_d'] }}</span>
             </div>
-            <div style="background:#fff; color:#111827; padding:10px; border-radius:8px; border:2px solid #2563eb;">
-                <b>{{ t['tier_max'] }}</b><br><span style="font-size:12px; color:#475569;">{{ t['tier_max_d'] }}</span>
-            </div>
             <div style="background:#fff; color:#111827; padding:10px; border-radius:8px; border:2px solid #b45309;">
                 <b>{{ t['tier_ult'] }}</b><br><span style="font-size:12px; color:#475569;">{{ t['tier_ult_d'] }}</span>
             </div>
         </div>
-        <div class="iban">{{ iban }}</div>
+        <div style="display:flex; flex-direction:column; gap:8px; margin:8px 0;">
+            {% for p in plan_links %}{% if p.url %}<a href="{{ p.url }}" target="_blank" rel="noopener" style="display:block; background:#2563eb; color:#fff; padding:10px; border-radius:8px; text-decoration:none; font-weight:bold;">{{ t['pay_buy'] }} — {{ p.name }}</a>{% endif %}{% endfor %}
+        </div>
+        <p style="font-size:12px;">{{ t['pay_key_hint'] }}</p>
         <form method="POST">
             <input type="text" name="unlock_code" placeholder="{{ t['pay_ph'] }}" required>
             <button type="submit" class="submit-btn">{{ t['pay_btn'] }}</button>
@@ -2462,6 +2485,10 @@ def home():
     if used_code_ck and used_code_ck in st_ip.get("banned_codes", []):
         is_pro = False
 
+    if is_admin_web:
+        is_pro = True
+        sub_tier = "ultra"
+
     cookie_t_start = verify_signed_value(request.cookies.get("tstart_sig", "")) or ""
     trial_info = get_web_trial_status(client_ip, cookie_t_start, st_ip)
     web_uid = trial_info["matched_uid"] or (f"web_{client_ip}" if client_ip else "web_guest")
@@ -2531,7 +2558,7 @@ def home():
     ref_link = f"{host_base}/?ref={ref_code}"
 
     ctx = {
-        "lang": lang, "t": TR[lang], "iban": IBAN_INFO, "price": PRO_PRICE,
+        "lang": lang, "t": TR[lang], "plan_links": [{"name": {"pro": "Pro", "ultra": "Ultra"}[_t], "url": _tier_url(_t)} for _t in ("pro", "ultra")],
         "ws_name": WORKSHOP_NAME, "ws_phone": WORKSHOP_PHONE, "inv_mode": "workshop",
         "cust_name": "", "deposit": "0", "order_id": "",
         "web_users": users_for_view,
@@ -2555,13 +2582,16 @@ def home():
             response.set_cookie("pro_sig", sign_value("1"), max_age=30*86400, httponly=True, samesite="Lax")
             response.set_cookie("tier_sig", sign_value(ctx["sub_tier"]), max_age=30*86400, httponly=True, samesite="Lax")
         if is_admin_web:
-            response.set_cookie("adm_sig", sign_value("1"), max_age=30*86400, httponly=True, samesite="Lax")
+            response.set_cookie("adm_sig", sign_value("1"), max_age=365*86400, httponly=True, secure=True, samesite="Lax")
         return response
 
     if request.method == "POST":
         code = request.form.get("unlock_code", "").strip()
         if code:
-            ok, msg_txt, tier = redeem_single_code(code, web_uid)
+            if GUMROAD_LICENSE_RE.match(code):
+                ok, msg_txt, tier = redeem_gumroad_license(code, web_uid)
+            else:
+                ok, msg_txt, tier = redeem_single_code(code, web_uid)
             if ok:
                 ctx["is_pro"] = True
                 ctx["sub_tier"] = tier
@@ -2803,7 +2833,7 @@ def au_user_view(uid):
     kb = [
         [{"text": "➖ 30", "callback_data": f"au:d:{uid}:-30"}, {"text": "➖ 7", "callback_data": f"au:d:{uid}:-7"},
          {"text": "➕ 7", "callback_data": f"au:d:{uid}:7"}, {"text": "➕ 30", "callback_data": f"au:d:{uid}:30"}],
-        [{"text": "⭐ Pro", "callback_data": f"au:t:{uid}:pro"}, {"text": "⭐ Pro Max", "callback_data": f"au:t:{uid}:promax"},
+        [{"text": "⭐ Pro", "callback_data": f"au:t:{uid}:pro"},
          {"text": "⭐ Ultra", "callback_data": f"au:t:{uid}:ultra"}],
         [{"text": "✅ فك الحظر" if banned else "🚫 حظر", "callback_data": f"au:{'ub' if banned else 'b'}:{uid}"},
          {"text": "❌ إلغاء الاشتراك", "callback_data": f"au:r:{uid}"}],
@@ -2948,10 +2978,9 @@ def build_subs_text(uid_str, is_admin=False):
         pass
     links = gumroad_subscribe_links()
     if links:
-        lines.append("\nالباقات (اضغط للدفع، ثم أرسل المفتاح مع /activate):")
-        for label, _u in links:
-            lines.append(label)
-    lines.append("\nلتفعيل كود أو مفتاح أرسل: /activate الكود")
+        lines.append("\n" + build_plans_text())
+        lines.append("\n💳 اضغط زر الباقة للدفع بالبطاقة، ثم أرسل مفتاح الترخيص مع /activate")
+    lines.append("\nلتفعيل مفتاح الترخيص أرسل: /activate المفتاح")
     lines.append("💬 للدعم: @TUUU0")
     return "\n".join(lines)
 
@@ -2986,15 +3015,19 @@ def build_invite_text(uid_str):
     )
 
 def gumroad_subscribe_links():
-    """روابط الاشتراك المعروضة للمستخدم (أزرار). إن وُجدت روابط Pro/Ultra لا يظهر نص الآيبان."""
+    """أزرار الدفع بالبطاقة لكل الباقات (نفس الباقات والأسعار على الموقع والبوت والتطبيق)."""
     links = []
-    if GUMROAD_PRO_URL:
-        links.append((f"💳 اشترك Pro ({GUMROAD_PRO_PRICE_LABEL})", GUMROAD_PRO_URL))
-    if GUMROAD_ULTRA_URL:
-        links.append((f"👑 اشترك Ultra ({GUMROAD_ULTRA_PRICE_LABEL})", GUMROAD_ULTRA_URL))
+    for _t, _n, _e in (("pro", "Pro", "🔹"), ("ultra", "Ultra", "👑")):
+        _u = _tier_url(_t)
+        if _u:
+            links.append((f"{_e} {_n} — {_tier_price_label(_t)}", _u))
     if not links and GUMROAD_STORE_URL:
         links.append(("💳 الاشتراك الشهري بالبطاقة", GUMROAD_STORE_URL))
     return links
+
+def build_plans_text():
+    """نص الباقات الموحد (نفس صياغة الموقع)."""
+    return "\n".join(f"{TR['ar'][k]}\n{TR['ar'][k + '_d']}" for k in ("tier_pro", "tier_ult"))
 
 def subscribe_markup():
     links = gumroad_subscribe_links()
@@ -3038,6 +3071,22 @@ def tg_download_file(file_id):
     res = requests.get(url, timeout=30)
     return res.content if res.status_code == 200 else None
 
+@app.route("/owner_login", methods=["GET"])
+def owner_login():
+    """رابط دخول الصاحب: يصدره البوت لصاحب التطبيق فقط عبر /web، صالح 15 دقيقة، ويثبّت كوكي أدمن لسنة."""
+    tok = verify_signed_value(request.args.get("t", "")) or ""
+    ok = False
+    if tok.startswith("ownerlogin:"):
+        try:
+            ok = 0 <= int(time.time()) - int(tok.split(":", 1)[1]) <= 900
+        except Exception:
+            ok = False
+    if not ok:
+        return "رابط غير صالح أو منتهي. أرسل /web للبوت لإصدار رابط جديد.", 403
+    resp = make_response(redirect("/"))
+    resp.set_cookie("adm_sig", sign_value("1"), max_age=365*86400, httponly=True, secure=True, samesite="Lax")
+    return resp
+
 @app.route("/set_webhook", methods=["GET"])
 def set_webhook():
     if not TELEGRAM_BOT_TOKEN:
@@ -3071,7 +3120,7 @@ def telegram_webhook():
         s = get_session(chat_id)
         if data.startswith("au:"):
             _cb_from = str((cb.get("from") or {}).get("id", ""))
-            if not (ADMIN_CHAT_ID and _cb_from == str(ADMIN_CHAT_ID).strip()):
+            if not is_owner_id(_cb_from):
                 tg_api("answerCallbackQuery", data={"callback_query_id": cb_id})
                 return "OK", 200
             try:
@@ -3146,13 +3195,13 @@ def telegram_webhook():
             tg_edit_msg(chat_id, msg_id, "⚙️ المزيد:", more_menu_markup(host_url))
         elif data == "menu_subs":
             _su = str((cb.get("from") or {}).get("id", chat_id))
-            _sa = bool(ADMIN_CHAT_ID and _su == str(ADMIN_CHAT_ID).strip())
+            _sa = is_owner_id(_su)
             tg_edit_msg(chat_id, msg_id, build_subs_text(str(chat_id), _sa), subs_menu_markup())
         elif data == "my_invite":
             tg_send_msg(chat_id, build_invite_text(str(chat_id)))
         elif data == "my_plan":
             _cb_uid = str((cb.get("from") or {}).get("id", chat_id))
-            _cb_admin = bool(ADMIN_CHAT_ID and _cb_uid == str(ADMIN_CHAT_ID).strip())
+            _cb_admin = is_owner_id(_cb_uid)
             tg_send_msg(chat_id, build_myplan_text(str(chat_id), _cb_admin))
         elif data == "back_main":
             tg_edit_msg(chat_id, msg_id, "⚙️ إعدادات التقطيع الحالية:", main_menu_markup(s, host_url))
@@ -3167,7 +3216,7 @@ def telegram_webhook():
     text = msg.get("text", "").strip()
     s = get_session(chat_id)
 
-    is_admin = bool(ADMIN_CHAT_ID and uid_str == str(ADMIN_CHAT_ID).strip())
+    is_admin = is_owner_id(uid_str)
     st_global = load_store()
 
     if not is_admin and is_user_banned(uid_str, "", st_global):
@@ -3218,7 +3267,7 @@ def telegram_webhook():
             f"أهلاً {_vname} 👋 في بوت النجار لتقطيع الأخشاب 🪵{ref_note}\n\n"
             "• أرسل **صورة الطلبية** لقراءتها بالذكاء الاصطناعي.\n"
             "• أو اكتب المقاسات مباشرة (مثال: `800 600 4 2`).\n"
-            "• لتفعيل اشتراكك أرسل: `/activate الكود أو مفتاح الترخيص`\n"
+            "• لتفعيل اشتراكك بعد الدفع بالبطاقة أرسل: `/activate مفتاح الترخيص`\n"
             "• لمعرفة باقتك والوقت المتبقي أرسل: `/myplan`\n"
             f"• كود دعوتك: `{my_ref}` (دعواتك: {my_rcnt}/5 — كل 5 دعوات = 3 أيام مجانية)\n"
             "• استخدم الأزرار بالأسفل لتغيير الإعدادات:"
@@ -3237,9 +3286,13 @@ def telegram_webhook():
             except Exception:
                 pass
         if is_admin:
-            welcome += "\n\n👑 أوامر الإدارة:\n`/newcode pro` | `/newcode promax` | `/newcode ultra` | `/stats` | `/broadcast الرسالة`\n`/ban المعرف` | `/unban المعرف` | `/users` (قائمة المشتركين بأزرار: أيام، باقة، حظر، إلغاء)\n`/admin` (أوامر إدارة المشتركين: أيام، باقة، إلغاء، أكواد)"
+            welcome += "\n\n👑 أوامر الإدارة:\n`/newcode pro` | `/newcode ultra` | `/stats` | `/broadcast الرسالة`\n`/ban المعرف` | `/unban المعرف` | `/users` (قائمة المشتركين بأزرار: أيام، باقة، حظر، إلغاء)\n`/admin` (أوامر إدارة المشتركين: أيام، باقة، إلغاء، أكواد)"
         markup = main_menu_markup(s, host_url)
         tg_send_msg(chat_id, welcome, markup)
+        return "OK", 200
+
+    if (text == "/web" or text.startswith("/web@")) and is_admin:
+        tg_send_msg(chat_id, "🔑 رابط دخولك كصاحب التطبيق (صالح 15 دقيقة، افتحه من المتصفح أو الجوال اللي تبغاه):\n" + f"{host_url}/owner_login?t=" + sign_value(f"ownerlogin:{int(time.time())}") + "\nبعد الفتح يبقى الموقع مفتوحاً لك بدون تجربة ولا اشتراك لمدة سنة على نفس المتصفح.")
         return "OK", 200
 
     if text == "/myplan" or text.startswith("/myplan@"):
@@ -3328,7 +3381,7 @@ def telegram_webhook():
             st["users_meta"][uid] = rec
             save_store(st)
         if _adm_cmd == "/admin":
-            tg_send_msg(chat_id, "👑 أوامر إدارة المشتركين:\n`/userinfo المعرف`\n`/adddays المعرف 10` (للإنقاص: -5)\n`/settier المعرف pro|promax|ultra`\n`/grant المعرف ultra 30` (يعطيه باقة وأيام)\n`/revoke المعرف` (يلغي الاشتراك)\n`/ban المعرف` | `/unban المعرف`\n`/codeinfo الكود`\n`/codetier الكود pro|promax|ultra`\n`/ban_code الكود` | `/unban_code الكود` | `/delcode الكود`")
+            tg_send_msg(chat_id, "👑 أوامر إدارة المشتركين:\n`/userinfo المعرف`\n`/adddays المعرف 10` (للإنقاص: -5)\n`/settier المعرف pro|ultra`\n`/grant المعرف ultra 30` (يعطيه باقة وأيام)\n`/revoke المعرف` (يلغي الاشتراك)\n`/ban المعرف` | `/unban المعرف`\n`/codeinfo الكود`\n`/codetier الكود pro|ultra`\n`/ban_code الكود` | `/unban_code الكود` | `/delcode الكود`")
             return "OK", 200
         if _adm_cmd == "/userinfo":
             if len(_a) < 1:
@@ -3371,7 +3424,7 @@ def telegram_webhook():
                 target, tier = _a[0], _a[1].lower()
                 assert tier in TIERS
             except Exception:
-                tg_send_msg(chat_id, "الصيغة:\n`/settier المعرف pro|promax|ultra`\n`/codetier الكود pro|promax|ultra`\n`/grant المعرف ultra 30`")
+                tg_send_msg(chat_id, "الصيغة:\n`/settier المعرف pro|ultra`\n`/codetier الكود pro|ultra`\n`/grant المعرف ultra 30`")
                 return "OK", 200
             st = load_store(force=True)
             if _adm_cmd == "/codetier":
@@ -3500,7 +3553,7 @@ def telegram_webhook():
                 "1) اشترك من زر 💎 الاشتراكات بالأسفل.\n"
                 "2) بعد الدفع يصلك إيميل إيصال من Gumroad فيه مفتاح الترخيص (License key).\n"
                 "3) انسخ المفتاح وأرسله هكذا: `/activate المفتاح`\n"
-                "وإذا عندك كود تفعيل يدوي أرسله بنفس الطريقة."
+                "(أكواد الإدارة تبقى تعمل بنفس الأمر.)"
             )
             tg_send_msg(chat_id, how_txt, subscribe_markup())
             return "OK", 200
@@ -3547,10 +3600,7 @@ def telegram_webhook():
             if not has_access:
                 m_code = ensure_ref_code(uid_str, st)
                 rc = len(u_info.get("referrals") or [])
-                if gumroad_subscribe_links():
-                    pay_txt = "💳 اشترك من زر 💎 الاشتراكات بالأسفل، وبعد الدفع يصلك مفتاح الترخيص في إيميل الإيصال من Gumroad، أرسله هكذا: `/activate المفتاح`"
-                else:
-                    pay_txt = f"أو اشترك ({PRO_PRICE}) عبر الآيبان:\n{IBAN_INFO}\nثم أرسل: `/activate الكود`"
+                pay_txt = build_plans_text() + "\n\n💳 اشترك بالبطاقة من الأزرار أدناه، وبعد الدفع أرسل مفتاح الترخيص هكذا: `/activate المفتاح`"
                 tg_send_msg(
                     chat_id,
                     f"🔒 انتهت فترة التجربة المجانية (24 ساعة)!\n"
