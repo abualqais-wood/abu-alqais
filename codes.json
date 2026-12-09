@@ -436,11 +436,6 @@
           "text": "/start"
         },
         {
-          "time": "2026-12-07 18:48",
-          "channel": "tg",
-          "text": "/start"
-        },
-        {
           "time": "2026-12-07 18:51",
           "channel": "tg",
           "text": "/start"
@@ -679,6 +674,11 @@
           "time": "2026-12-09 17:12",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-09 17:12",
+          "channel": "tg",
+          "text": "/users"
         }
       ],
       "banned": false
@@ -1236,11 +1236,6 @@
           "text": "/start"
         },
         {
-          "time": "2026-12-07 18:48",
-          "channel": "tg",
-          "text": "/start"
-        },
-        {
           "time": "2026-12-07 18:51",
           "channel": "tg",
           "text": "/start"
@@ -1479,6 +1474,11 @@
           "time": "2026-12-09 17:12",
           "channel": "tg",
           "text": "/start"
+        },
+        {
+          "time": "2026-12-09 17:12",
+          "channel": "tg",
+          "text": "/users"
         }
       ],
       "banned": false
