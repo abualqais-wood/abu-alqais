@@ -69,11 +69,6 @@
       ],
       "messages": [
         {
-          "time": "2026-12-06 17:00",
-          "channel": "tg",
-          "text": "/users"
-        },
-        {
           "time": "2026-12-06 17:01",
           "channel": "tg",
           "text": "/users"
@@ -317,6 +312,11 @@
           "time": "2026-12-09 17:01",
           "channel": "tg",
           "text": "/broadcast"
+        },
+        {
+          "time": "2026-12-09 17:02",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false,
@@ -1537,11 +1537,6 @@
       ],
       "messages": [
         {
-          "time": "2026-12-06 17:00",
-          "channel": "tg",
-          "text": "/users"
-        },
-        {
           "time": "2026-12-06 17:01",
           "channel": "tg",
           "text": "/users"
@@ -1785,6 +1780,11 @@
           "time": "2026-12-09 17:01",
           "channel": "tg",
           "text": "/broadcast"
+        },
+        {
+          "time": "2026-12-09 17:02",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false,
