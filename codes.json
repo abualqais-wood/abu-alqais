@@ -71,11 +71,6 @@
         {
           "time": "2026-12-06 17:00",
           "channel": "tg",
-          "text": "/activate"
-        },
-        {
-          "time": "2026-12-06 17:00",
-          "channel": "tg",
           "text": "/users"
         },
         {
@@ -312,6 +307,11 @@
           "time": "2026-12-07 21:08",
           "channel": "tg",
           "text": "280×122"
+        },
+        {
+          "time": "2026-12-09 17:01",
+          "channel": "tg",
+          "text": "/broadcast"
         },
         {
           "time": "2026-12-09 17:01",
@@ -1539,11 +1539,6 @@
         {
           "time": "2026-12-06 17:00",
           "channel": "tg",
-          "text": "/activate"
-        },
-        {
-          "time": "2026-12-06 17:00",
-          "channel": "tg",
           "text": "/users"
         },
         {
@@ -1780,6 +1775,11 @@
           "time": "2026-12-07 21:08",
           "channel": "tg",
           "text": "280×122"
+        },
+        {
+          "time": "2026-12-09 17:01",
+          "channel": "tg",
+          "text": "/broadcast"
         },
         {
           "time": "2026-12-09 17:01",
