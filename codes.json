@@ -436,11 +436,6 @@
           "text": "/start"
         },
         {
-          "time": "2026-12-07 18:18",
-          "channel": "tg",
-          "text": "/start"
-        },
-        {
           "time": "2026-12-07 18:23",
           "channel": "tg",
           "text": "2800×180"
@@ -679,6 +674,11 @@
           "time": "2026-12-08 21:17",
           "channel": "tg",
           "text": "/web"
+        },
+        {
+          "time": "2026-12-09 05:07",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false
@@ -1217,11 +1217,6 @@
           "text": "/start"
         },
         {
-          "time": "2026-12-07 18:18",
-          "channel": "tg",
-          "text": "/start"
-        },
-        {
           "time": "2026-12-07 18:23",
           "channel": "tg",
           "text": "2800×180"
@@ -1460,6 +1455,11 @@
           "time": "2026-12-08 21:17",
           "channel": "tg",
           "text": "/web"
+        },
+        {
+          "time": "2026-12-09 05:07",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false
