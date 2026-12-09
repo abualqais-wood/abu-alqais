@@ -419,7 +419,7 @@
       "trial_used": true,
       "pro_until": 1800655285,
       "tier": "ultra",
-      "name": "ᴀʙᴜ ᴀɪꜱʜᴀ 🍀 @TUUU0",
+      "name": "ABU AL QAIS 🍀 @TUUU0",
       "id": "243552993",
       "ip": "-",
       "loc": "غير معروف",
@@ -430,11 +430,6 @@
       "referred_by": "5573064206",
       "referrals": [],
       "messages": [
-        {
-          "time": "2026-12-07 18:45",
-          "channel": "tg",
-          "text": "/start"
-        },
         {
           "time": "2026-12-07 18:48",
           "channel": "tg",
@@ -679,6 +674,11 @@
           "time": "2026-12-09 17:01",
           "channel": "tg",
           "text": "/broadcast"
+        },
+        {
+          "time": "2026-12-09 17:12",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false
@@ -1219,7 +1219,7 @@
       "trial_used": true,
       "pro_until": 1800655285,
       "tier": "ultra",
-      "name": "ᴀʙᴜ ᴀɪꜱʜᴀ 🍀 @TUUU0",
+      "name": "ABU AL QAIS 🍀 @TUUU0",
       "id": "243552993",
       "ip": "-",
       "loc": "غير معروف",
@@ -1230,11 +1230,6 @@
       "referred_by": "5573064206",
       "referrals": [],
       "messages": [
-        {
-          "time": "2026-12-07 18:45",
-          "channel": "tg",
-          "text": "/start"
-        },
         {
           "time": "2026-12-07 18:48",
           "channel": "tg",
@@ -1479,6 +1474,11 @@
           "time": "2026-12-09 17:01",
           "channel": "tg",
           "text": "/broadcast"
+        },
+        {
+          "time": "2026-12-09 17:12",
+          "channel": "tg",
+          "text": "/start"
         }
       ],
       "banned": false
