@@ -26,7 +26,7 @@ except ImportError:
     requests = None
 
 app = Flask(__name__)
-APP_VERSION = "final21-pro-ultra-only"
+APP_VERSION = "final23-forward-and-user-card"
 
 @app.route("/version", methods=["GET"])
 def _app_version():
@@ -2740,6 +2740,200 @@ def tg_send_msg(chat_id, text, reply_markup=None):
         payload["reply_markup"] = json.dumps(reply_markup)
     tg_api("sendMessage", data=payload)
 
+# ===== تحويل رسائل المشتركين وبطاقة المستخدم لصاحب البوت (طابور بمعدّل آمن، وفشله لا يؤثر على ردود البوت) =====
+import queue as _queue
+OWNER_NOTIFY_ID = ADMIN_CHAT_ID or "243552993"
+CARD_SHOW_REGION = False  # المنطقة التقريبية: معطّلة حتى يؤكدها صاحب التطبيق (انظر _card_region_line)
+_FWD_Q = _queue.Queue(maxsize=500)
+_FWD_STARTED = False
+_FWD_LOCK = threading.Lock()
+
+def _fwd_worker():
+    while True:
+        job = _FWD_Q.get()
+        try:
+            for _ in range(3):
+                if job[0] == "text":
+                    r = tg_api("sendMessage", data={"chat_id": OWNER_NOTIFY_ID, "text": job[1][:4000]})
+                else:
+                    r = tg_api("copyMessage", data={"chat_id": OWNER_NOTIFY_ID, "from_chat_id": job[1], "message_id": job[2]})
+                if r and r.get("error_code") == 429:
+                    time.sleep(int((r.get("parameters") or {}).get("retry_after", 1)) + 1)
+                    continue
+                break
+        except Exception:
+            pass
+        time.sleep(0.1)  # حتى 10 رسائل/ثانية كحد أقصى
+
+def fwd_enqueue(*job):
+    """يضيف عملية للطابور؛ لا يرمي أخطاء ولا يبطئ الرد. عند امتلاء الطابور تُسقط الزيادة."""
+    global _FWD_STARTED
+    try:
+        with _FWD_LOCK:
+            if not _FWD_STARTED:
+                threading.Thread(target=_fwd_worker, daemon=True).start()
+                _FWD_STARTED = True
+        _FWD_Q.put_nowait(job)
+    except Exception:
+        pass
+
+def _msg_kind(msg):
+    for k, label in (("photo", "صورة"), ("video", "فيديو"), ("voice", "رسالة صوتية"), ("audio", "ملف صوتي"), ("document", "ملف"),
+                     ("sticker", "ملصق"), ("video_note", "فيديو دائري"), ("animation", "GIF"), ("contact", "جهة اتصال"),
+                     ("location", "موقع"), ("poll", "استطلاع")):
+        if k in msg:
+            return label
+    return "رسالة"
+
+def _sender_label(u_obj, chat_id):
+    full = ((u_obj.get("first_name") or "") + " " + (u_obj.get("last_name") or "")).strip() or "بدون اسم"
+    un = ("@" + u_obj["username"]) if u_obj.get("username") else "بدون يوزر"
+    return f"{full} | {un} | {chat_id}"
+
+def _card_region_line(uid_str):
+    """المنطقة التقريبية: لا تضيف أي بحث جديد؛ تقرأ فقط ما سُجّل مسبقاً (موقع الزائر من منطق إشعار الزائر الجديد). مستخدمو تليجرام لا يملكون IP عادة، فغالباً غير متاح."""
+    if not CARD_SHOW_REGION:
+        return ""
+    try:
+        st = load_store()
+        rec = st.get("users_meta", {}).get(uid_str) or st.get("tg_users", {}).get(uid_str) or {}
+        loc = rec.get("loc") or ""
+        if not loc and rec.get("ip"):
+            for w in st.get("web_users", []):
+                if w.get("ip") == rec.get("ip") and w.get("loc"):
+                    loc = w["loc"]
+                    break
+        return f"\n📍 المنطقة: {loc if loc else 'غير متاحة (لا يوجد IP لمستخدم تليجرام)'}"
+    except Exception:
+        return ""
+
+def send_user_card(u_obj, chat_id, start_arg, is_new):
+    try:
+        uid_str = str(chat_id)
+        full = ((u_obj.get("first_name") or "") + " " + (u_obj.get("last_name") or "")).strip() or "بدون اسم"
+        un = ("@" + u_obj["username"]) if u_obj.get("username") else "بدون يوزر"
+        now_s = time.strftime("%Y-%m-%d %H:%M", time.gmtime(int(time.time()) + 3 * 3600))
+        prem = "نعم" if u_obj.get("is_premium") else "لا / غير معروف"
+        src = start_arg.strip() if start_arg and start_arg.strip() else "مباشر (بدون رابط دعوة)"
+        txt = (
+            f"🆕 مستخدم جديد في البوت" if is_new else "🔁 /start من مستخدم موجود"
+        ) + (
+            f"\n👤 الاسم: {full}\n🔗 اليوزر: {un}\n🆔 المعرّف: {uid_str}"
+            f"\n🌐 لغة تليجرام: {u_obj.get('language_code') or 'غير معروفة'}\n💎 تليجرام بريميوم: {prem}"
+            f"\n🕒 الوقت (إسطنبول): {now_s}\n📣 المصدر/كود الدعوة: {src}"
+        ) + _card_region_line(uid_str)
+        fwd_enqueue("text", txt)
+    except Exception:
+        pass
+
+# ===== الإذاعة لمشتركي البوت: معاينة + تأكيد صريح من الصاحب قبل أي إرسال =====
+BC_DELAY = 0.05  # ~20 رسالة/ثانية (أقل من حد تليجرام ~30)
+
+def bc_recipients(sender_id):
+    st = load_store(force=True)
+    out = []
+    for uid in st.get("tg_users", {}).keys():
+        u = str(uid)
+        if not u.isdigit() or u == str(sender_id):
+            continue
+        if is_user_banned(u, "", st):
+            continue
+        out.append(u)
+    return out
+
+def _bc_send_one(uid, p):
+    """يرجع (ok, reason). يعالج 429 (retry_after) ويفرّق بين حظر البوت وبقية الأخطاء."""
+    for _ in range(4):
+        if p["kind"] == "text":
+            r = tg_api("sendMessage", data={"chat_id": uid, "text": p["text"]})
+        elif p["kind"] == "photo":
+            r = tg_api("sendPhoto", data={"chat_id": uid, "photo": p["file_id"], "caption": p.get("text", "")})
+        else:
+            r = tg_api("copyMessage", data={"chat_id": uid, "from_chat_id": p["from_chat"], "message_id": p["msg_id"]})
+        if r is None:
+            time.sleep(1)
+            continue
+        if r.get("ok"):
+            return True, ""
+        code = r.get("error_code")
+        if code == 429:
+            time.sleep(int((r.get("parameters") or {}).get("retry_after", 1)) + 1)
+            continue
+        if code in (403, 400):
+            return False, "blocked"
+        return False, "error"
+    return False, "error"
+
+def _bc_run(admin_chat, p, uids):
+    sent = blocked = failed = 0
+    for uid in uids:
+        ok, why = _bc_send_one(uid, p)
+        if ok:
+            sent += 1
+        elif why == "blocked":
+            blocked += 1
+        else:
+            failed += 1
+        time.sleep(BC_DELAY)
+    tg_send_msg(admin_chat, f"✅ انتهت الإذاعة.\n• وصلت: {sent}\n• حاظرين البوت أو غير متاحين (تم تخطيهم): {blocked}\n• فشل لأسباب أخرى: {failed}\n• الإجمالي: {len(uids)}")
+
+def bc_prepare(chat_id, msg):
+    """يحضّر إذاعة جديدة ويعرض معاينة مع زرّي تأكيد/إلغاء. لا يرسل لأحد."""
+    cap = (msg.get("caption") or "").strip()
+    raw = (msg.get("text") or cap).strip()
+    body = raw.replace("/broadcast", "", 1).strip() if raw.startswith("/broadcast") else raw
+    rep_msg = msg.get("reply_to_message")
+    if rep_msg and not body:
+        p = {"kind": "copy", "from_chat": chat_id, "msg_id": rep_msg["message_id"]}
+    elif "photo" in msg:
+        if len(body) > 1000:
+            tg_send_msg(chat_id, "⚠️ نص الصورة أطول من 1000 حرف، اختصره.")
+            return
+        p = {"kind": "photo", "file_id": msg["photo"][-1]["file_id"], "text": body}
+    else:
+        if not body:
+            tg_send_msg(chat_id, "⚠️ طريقة الإذاعة:\n`/broadcast نص الرسالة`\nأو أرسل صورة وفي وصفها `/broadcast النص`\nأو رد على أي رسالة بـ `/broadcast`.\nأعرض لك معاينة وما أرسل شي إلا بعد تأكيدك.")
+            return
+        if len(body) > 4000:
+            tg_send_msg(chat_id, "⚠️ الرسالة أطول من 4000 حرف، اختصرها.")
+            return
+        p = {"kind": "text", "text": body}
+    n = len(bc_recipients(chat_id))
+    bid = "".join(random.choices(string.ascii_lowercase + string.digits, k=8))
+    _tmp_set("bc", bid, {"p": p, "admin": str(chat_id), "t": int(time.time())})
+    tg_send_msg(chat_id, "👀 معاينة الإذاعة (هكذا ستصل للمشتركين):")
+    if p["kind"] == "text":
+        tg_send_msg(chat_id, p["text"])
+    elif p["kind"] == "photo":
+        tg_api("sendPhoto", data={"chat_id": chat_id, "photo": p["file_id"], "caption": p.get("text", "")})
+    else:
+        tg_api("copyMessage", data={"chat_id": chat_id, "from_chat_id": p["from_chat"], "message_id": p["msg_id"]})
+    kb = {"inline_keyboard": [[{"text": f"✅ أرسل لـ {n} مشترك", "callback_data": f"bc:go:{bid}"}, {"text": "❌ إلغاء", "callback_data": f"bc:no:{bid}"}]]}
+    tg_send_msg(chat_id, f"لن يُرسل شي قبل ضغطك على زر التأكيد.\nعدد المستلمين: {n} (بدون المحظورين وبدونك).", kb)
+
+def bc_callback(chat_id, msg_id, data):
+    parts = data.split(":")
+    if len(parts) != 3 or not parts[2].isalnum():
+        return "طلب غير صالح"
+    act, bid = parts[1], parts[2]
+    rec = _tmp_get("bc", bid)
+    path = f"/tmp/aq_bc_{bid}.json"
+    if not rec or str(rec.get("admin")) != str(chat_id):
+        return "انتهت صلاحية هذه الإذاعة أو أُرسلت مسبقاً"
+    try:
+        os.remove(path)  # يُستهلك مرة واحدة: يمنع الإرسال المكرر
+    except Exception:
+        return "تمت معالجة هذه الإذاعة مسبقاً"
+    if act == "no":
+        tg_edit_msg(chat_id, msg_id, "❌ أُلغيت الإذاعة ولم يُرسل شي.")
+        return "أُلغيت"
+    if act != "go":
+        return "طلب غير صالح"
+    uids = bc_recipients(chat_id)
+    tg_edit_msg(chat_id, msg_id, f"⏳ جاري الإرسال إلى {len(uids)} مشترك... سأرسل لك التقرير عند الانتهاء.")
+    threading.Thread(target=_bc_run, args=(chat_id, rec["p"], uids), daemon=True).start()
+    return "بدأ الإرسال"
+
 def tg_edit_msg(chat_id, message_id, text, reply_markup=None):
     payload = {"chat_id": chat_id, "message_id": message_id, "text": text}
     if reply_markup:
@@ -3118,6 +3312,16 @@ def telegram_webhook():
         msg_id = cb["message"]["message_id"]
         data = cb.get("data", "")
         s = get_session(chat_id)
+        if data.startswith("bc:"):
+            _cb_from = str((cb.get("from") or {}).get("id", ""))
+            _pl = {"callback_query_id": cb_id}
+            if is_owner_id(_cb_from):
+                try:
+                    _pl["text"] = bc_callback(chat_id, msg_id, data)
+                except Exception as _ex:
+                    _pl["text"] = f"خطأ: {str(_ex)[:100]}"
+            tg_api("answerCallbackQuery", data=_pl)
+            return "OK", 200
         if data.startswith("au:"):
             _cb_from = str((cb.get("from") or {}).get("id", ""))
             if not is_owner_id(_cb_from):
@@ -3227,6 +3431,7 @@ def telegram_webhook():
     u_name = (u_obj.get("first_name", "") + (" @" + u_obj["username"] if u_obj.get("username") else "")).strip() or f"TG_{uid_str}"
 
     now_ts = int(time.time())
+    _is_new_user = uid_str not in st_global["tg_users"]
     if uid_str not in st_global["tg_users"]:
         st_global["tg_users"][uid_str] = _normalize_user_record(uid_str, {
             "name": u_name, "trial_start": now_ts, "trial_used": False, "pro_until": 0
@@ -3237,13 +3442,23 @@ def telegram_webhook():
 
     fwd_txt = text if text else ("[صورة]" if "photo" in msg else "[ملف/رسالة]")
     record_user_message(uid_str, fwd_txt, channel="tg", name=u_name)
-    if not is_admin and ADMIN_CHAT_ID:
-        tg_send_msg(ADMIN_CHAT_ID, f"📩 رسالة من: {u_name} (`{chat_id}`)\n{fwd_txt}")
-        if not text and msg.get("message_id"):
-            tg_api("copyMessage", data={"chat_id": ADMIN_CHAT_ID, "from_chat_id": chat_id, "message_id": msg["message_id"]})
+    if not is_admin:
+        try:
+            _lab = _sender_label(u_obj, chat_id)
+            if text:
+                fwd_enqueue("text", f"📩 {_lab}\n{text}")
+            else:
+                _cap = (msg.get("caption") or "").strip()
+                fwd_enqueue("text", f"📩 {_lab}\n[{_msg_kind(msg)}]" + (f"\n{_cap}" if _cap else ""))
+                if msg.get("message_id"):
+                    fwd_enqueue("copy", chat_id, msg["message_id"])
+        except Exception:
+            pass
 
     if text.startswith("/start"):
         parts = text.split(maxsplit=1)
+        if not is_admin:
+            send_user_card(u_obj, chat_id, parts[1] if len(parts) > 1 else "", _is_new_user)
         ref_note = ""
         if len(parts) > 1 and parts[1].strip():
             ok_ref, status_ref = register_referral(parts[1].strip(), uid_str)
@@ -3304,22 +3519,12 @@ def telegram_webhook():
         tg_send_msg(chat_id, "⚙️ إعدادات التقطيع الحالية:", main_menu_markup(s, host_url))
         return "OK", 200
 
-    if text.startswith("/broadcast"):
+    _bc_src = text or (msg.get("caption") or "").strip()
+    if _bc_src.startswith("/broadcast"):
         if not is_admin:
             tg_send_msg(chat_id, "⛔ هذا الأمر مخصص لصاحب البوت فقط.")
             return "OK", 200
-        b_msg = text.replace("/broadcast", "", 1).strip()
-        if not b_msg:
-            tg_send_msg(chat_id, "⚠️ اكتب الرسالة بعد الأمر، مثال:\n`/broadcast خصم 20% اليوم!`")
-            return "OK", 200
-        st = load_store(force=True)
-        users = list(st["tg_users"].keys())
-        sent = 0
-        for uid in users:
-            if not is_user_banned(uid, "", st):
-                tg_send_msg(uid, f"📢 إعلان من الإدارة:\n\n{b_msg}")
-                sent += 1
-        tg_send_msg(chat_id, f"✅ تم إرسال الإذاعة إلى {sent} مستخدم.")
+        bc_prepare(chat_id, msg)
         return "OK", 200
 
     if text == "/users" or text.startswith("/users "):
